@@ -18,7 +18,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
-UA = "CorruptionWatchPrototype/0.1 (contact: set-your-email@example.org)"
+UA = "CorruptionWatchPrototype/0.1 (contact: andre.devera@lhoopa.com)"
 KEEP_DAYS = 400
 
 # ---- rules --------------------------------------------------------------------
