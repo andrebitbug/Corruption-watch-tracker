@@ -1,1 +1,52 @@
-[]
+[
+ {
+  "t": "Philippines rolls out uniform bank rules for PPP project revenues",
+  "url": "https://mb.com.ph/article/10950107/business/banking-finance/philippines-rolls-out-uniform-bank-rules-for-ppp-project-revenues",
+  "d": "2026-12-29",
+  "outlet": "Manila Bulletin",
+  "tier": "National outlet",
+  "why": "potentially relevant; manual screening required"
+ },
+ {
+  "t": "Possible early January signing of 2027 budget a non-issue, Salceda says",
+  "url": "https://mb.com.ph/article/10950089/philippines/national/possible-early-january-signing-of-2027-budget-a-non-issue-salceda-says",
+  "d": "2026-12-28",
+  "outlet": "Manila Bulletin",
+  "tier": "National outlet",
+  "why": "potentially relevant; manual screening required"
+ },
+ {
+  "d": "2026-12-28",
+  "r": null,
+  "p": null,
+  "c": null,
+  "cat": "Bribery or extortion",
+  "st": "Allegation",
+  "tier": "National outlet",
+  "outlet": "GMA News",
+  "t": "NBI summons Malou Tiquia again to explain P3-billion bribery claims",
+  "url": "https://www.gmanetwork.com/news/topstories/nation/1013958/nbi-summons-malou-tiquia-again-to-explain-p3-billion-bribery-claims/story/",
+  "urls": [
+   "https://www.gmanetwork.com/news/topstories/nation/1013958/nbi-summons-malou-tiquia-again-to-explain-p3-billion-bribery-claims/story/"
+  ],
+  "src": 1,
+  "conf": "none",
+  "why": "no place found"
+ },
+ {
+  "t": "Salceda: No difference if 2027 budget signed days after New Year",
+  "url": "https://newsinfo.inquirer.net/2364810/salceda-no-difference-if-2027-budget-signed-days-after-new-year",
+  "d": "2026-12-28",
+  "outlet": "Philippine Daily Inquirer",
+  "tier": "National outlet",
+  "why": "potentially relevant; manual screening required"
+ },
+ {
+  "t": "2027 education budget meets UN spending benchmark \u2013 Gatchalian",
+  "url": "https://www.philstar.com/headlines/2026/12/29/2579743/2027-education-budget-meets-un-spending-benchmark-gatchalian",
+  "d": "2026-12-29",
+  "outlet": "The Philippine STAR",
+  "tier": "National outlet",
+  "why": "potentially relevant; manual screening required"
+ }
+]
