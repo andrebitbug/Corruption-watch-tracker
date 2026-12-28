@@ -35,11 +35,11 @@ jobs:
         working-directory: pipeline
         env:
           LIVE_OUT_DIR: ../site/data
-        run: python3 collect.py
+        run: python3 collect.py --history
 
       - name: Save results
         run: |
-          # Preserve the freshly generated collector outputs
+          # Preserve freshly generated collector outputs
           mkdir -p /tmp/collector-output
           cp site/data/live-events.json /tmp/collector-output/live-events.json
           cp pipeline/data/review.json /tmp/collector-output/review.json
@@ -48,15 +48,15 @@ jobs:
           git fetch origin main
           git reset --hard origin/main
 
-          # Restore the generated outputs
+          # Restore generated outputs
           cp /tmp/collector-output/live-events.json site/data/live-events.json
           cp /tmp/collector-output/review.json pipeline/data/review.json
 
-          # Configure the collector bot
+          # Configure collector bot
           git config user.name "collector-bot"
           git config user.email "collector-bot@users.noreply.github.com"
 
-          # Commit and push only generated files
+          # Commit and push generated files only
           git add site/data/live-events.json pipeline/data/review.json
 
           if git diff --cached --quiet; then
