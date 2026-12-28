@@ -1,10 +1,10 @@
 
 #!/usr/bin/env python3
-"""Corruption watch collector.
+"""Corruption Watch Collector.
 
-Reads RSS/Atom feeds listed in feeds.json, screens corruption-related reports,
-tags type, stage and place, and writes live-events.json for the map and
-review.json for items requiring human verification.
+Reads RSS/Atom feeds listed in feeds.json, screens corruption-related
+reports, tags type, stage and place, and writes live-events.json for
+the map and review.json for items requiring human verification.
 
 Only headline, link, date and the feed's short summary are read.
 
@@ -29,46 +29,84 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
-UA = "CorruptionWatchPrototype/0.3"
+UA = "CorruptionWatchPrototype/0.4"
+
 KEEP_DAYS = 400
-FILTER_VERSION = 2
+FILTER_VERSION = 3
 
 # ---- relevance rules ---------------------------------------------------------
+#
+# Strong indicators: automatically included, subject to location matching.
+# General government or agency mentions are NOT sufficient on their own.
 
-# Stronger indicators: automatically included on the map.
-# Broadened to capture more corruption-related reporting.
 RELEVANT = re.compile(
     r"\b("
+    # Core corruption and financial crimes
     r"corrupt\w*|graft|malversation|plunder|"
-    r"kickback\w*|brib\w*|extortion|embezzl\w*|"
-    r"misappropriat\w*|"
+    r"kickback\w*|brib\w*|bribe[- ]taking|"
+    r"extortion|embezzl\w*|misappropriat\w*|"
+    r"money laundering|ill[- ]gotten wealth|"
+    r"unexplained wealth|"
+
+    # Fraud and falsification
+    r"fraudulent procurement|procurement fraud|"
+    r"government fraud|public funds fraud|"
+    r"falsif\w+|falsified document\w*|"
+    r"forgery|forged document\w*|"
+
+    # Procurement and contract irregularities
     r"bid[- ]rigging|bid[- ]fixing|bid manipulation|"
-    r"overpric\w+|overpricing|"
-    r"ghost (?:project|flood|road|bridge|school|employee)\w*|"
-    r"unexplained wealth|ill[- ]gotten wealth|"
-    r"pork[- ]barrel scam|pork barrel scam|"
-    r"unliquidated funds|misuse of (?:funds|public funds)|"
-    r"diversion of (?:public )?funds|falsif\w+|"
-    r"illegal disbursement|"
-    r"anomal\w+|irregularit\w+|"
+    r"procurement scam|procurement irregularit\w*|"
+    r"contract irregularit\w*|contract anomaly|"
+    r"contract overpricing|project overpricing|"
+    r"overpric\w+|"
+
+    # Ghost projects and public funds
+    r"ghost (?:project|flood|road|bridge|school|"
+    r"employee|delivery|payroll)\w*|"
+    r"pork[- ]barrel scam|"
+    r"unliquidated funds|"
+    r"misuse of (?:public )?(?:funds|money|resources)|"
+    r"diversion of (?:public )?funds|"
+    r"illegal disbursement|illegal use of public funds|"
     r"questionable spending|questionable transactions|"
     r"disallowed expenditure|notice of disallowance|"
-    r"audit finding|audit findings|"
-    r"commission on audit|"
-    r"\bCOA\b|ombudsman|sandiganbayan|"
-    r"procurement scam|procurement irregularit\w*|"
-    r"contract irregularit\w*|"
-    r"flood[- ]control scam|flood[- ]control anomal\w*|"
-    r"ghost delivery|ghost payroll|"
-    r"public funds misuse|misuse of public funds|"
+    r"irregular disbursement|"
+
+    # Audit findings
+    r"audit finding\w*|"
+    r"COA disallowance|COA flags|COA finds|"
+    r"commission on audit.*(?:disallow|flag|anomal|irregular|"
+    r"questionable|misuse|overpric|funds)|"
+
+    # Investigations and allegations
+    r"corruption allegation\w*|"
+    r"bribery allegation\w*|"
+    r"graft allegation\w*|"
+    r"corruption probe|graft probe|"
+    r"bribery probe|"
+    r"corruption investigation|"
+    r"graft investigation|"
+    r"kickback scheme|"
+    r"funneling of public funds|"
+    r"misuse of government funds|"
     r"conflict of interest|"
-    r"illegal collection|unlawful collection"
+    r"illegal collection|unlawful collection|"
+    r"public funds misuse|"
+    r"flood[- ]control scam|"
+    r"flood[- ]control anomal\w*|"
+    r"procurement anomaly|"
+    r"government contract anomaly|"
+    r"public works anomaly|"
+    r"project implementation anomaly"
     r")\b",
     re.I
 )
 
+
 # Broader indicators: send these to human review.
-# These are not automatically treated as corruption.
+# They are not automatically treated as corruption.
+
 REVIEW_CANDIDATE = re.compile(
     r"\b("
     r"COA|commission on audit|ombudsman|sandiganbayan|"
@@ -87,10 +125,16 @@ REVIEW_CANDIDATE = re.compile(
     r"government project|public infrastructure|"
     r"budget allocation|project implementation|"
     r"fund utilization|public expenditure|"
-    r"government transaction"
+    r"government transaction|"
+    r"bribery|bribe|kickback|graft|malversation|"
+    r"corruption|embezzlement|fraud|falsification|"
+    r"public-private partnership|PPP project"
     r")\b",
     re.I
 )
+
+
+# ---- category classification -----------------------------------------------
 
 CATS = [
     ("Bribery or extortion",
@@ -98,7 +142,8 @@ CATS = [
 
     ("Audit finding",
      r"commission on audit|\bCOA\b|unliquidated|"
-     r"audit finding|audit report|disallowed expenditure"),
+     r"audit finding|audit report|disallowed expenditure|"
+     r"notice of disallowance"),
 
     ("Ghost or substandard project",
      r"ghost|substandard|incomplete project|non-?existent project"),
@@ -109,8 +154,12 @@ CATS = [
 
     ("Graft or malversation",
      r"graft|malversation|plunder|kickback|misuse of|"
-     r"corrupt\w*|anomal\w+|irregularit\w+|embezzl\w*"),
+     r"corrupt\w*|anomal\w+|irregularit\w+|embezzl\w*|"
+     r"fraud|misappropriat\w*"),
 ]
+
+
+# ---- case stage classification ---------------------------------------------
 
 STAGES = [
     ("Resolved",
@@ -126,6 +175,7 @@ STAGES = [
      r"complaint|\bfiled (?:a )?case|\bpetition\b|"
      r"\bombudsman\b|\binvestigat\w*|\bprobe\b"),
 ]
+
 
 STOP_NAMES = {
     "real", "pilar", "rizal", "bataan", "mabini", "talisay",
@@ -265,7 +315,10 @@ def fetch(url):
         url,
         headers={
             "User-Agent": UA,
-            "Accept": "application/rss+xml, application/atom+xml, application/xml"
+            "Accept": (
+                "application/rss+xml, application/atom+xml, "
+                "application/xml, text/xml"
+            )
         }
     )
 
@@ -385,8 +438,20 @@ def tokens(s):
     }
 
 
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
 def main():
-    places = json.load(open(HERE / "data/places.json"))
+    places = load_json(HERE / "data/places.json", None)
+
+    if not places:
+        raise RuntimeError("Could not load data/places.json")
+
     gaz, rx = build_gazetteer(places)
 
     out_path = Path(
@@ -397,38 +462,57 @@ def main():
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    old = (
-        json.load(open(out_path))
-        if out_path.exists()
-        else {"events": [], "coverage": {}}
+    old = load_json(
+        out_path,
+        {"events": [], "coverage": {}, "scanned": []}
     )
 
-    # Recheck old events using the new relevance rules.
-    # This removes old false positives that no longer qualify.
+    old_review = load_json(rev_path, [])
+
+    # Recheck old events using headline AND saved summary.
     events = [
         e for e in old.get("events", [])
-        if RELEVANT.search(e.get("t", ""))
+        if RELEVANT.search(
+            e.get("t", "") + " " + e.get("summary", "")
+        )
     ]
 
-    review = []
+    # Preserve the existing review queue.
+    review_by_url = {
+        item.get("url"): item
+        for item in old_review
+        if item.get("url")
+    }
+
     coverage = dict(old.get("coverage", {}))
 
-    # One-time reprocessing:
-    # Older collector versions may have skipped articles under
-    # stricter rules. Reprocess their saved RSS URLs once.
+    # Previous URL history.
     previous_scanned = set(old.get("scanned", []))
 
+    # Reprocess saved URLs once after a filter version update.
     if old.get("filter_version", 0) >= FILTER_VERSION:
         seen = set(previous_scanned)
     else:
         seen = set()
 
-    scanned = set(seen)
+        print(
+            "Filter version changed:",
+            old.get("filter_version", 0),
+            "->",
+            FILTER_VERSION
+        )
+        print("Reprocessing currently available feed articles.")
+
+    # Keep the historical URL list even during reprocessing.
+    scanned = set(previous_scanned)
 
     sources = []
 
     if "--file" in sys.argv:
         file_index = sys.argv.index("--file") + 1
+
+        if file_index >= len(sys.argv):
+            raise ValueError("--file requires an XML filename")
 
         sources.append((
             "Test feed",
@@ -437,7 +521,7 @@ def main():
         ))
 
     else:
-        feeds = json.load(open(HERE / "feeds.json"))
+        feeds = load_json(HERE / "feeds.json", [])
 
         for f in feeds:
             try:
@@ -480,23 +564,26 @@ def main():
 
             key = c or p
 
-            # Previously scanned articles are re-evaluated but
-            # are not counted again in the coverage totals.
             if key and url not in previous_scanned:
                 coverage[key] = coverage.get(key, 0) + 1
 
             is_relevant = bool(RELEVANT.search(text))
 
+            # Potentially relevant articles go to manual review.
             if not is_relevant:
                 if REVIEW_CANDIDATE.search(text):
-                    review.append({
+                    review_by_url[url] = {
                         "t": it["title"],
+                        "summary": it["desc"],
                         "url": url,
                         "d": it["date"],
                         "outlet": outlet,
                         "tier": tier,
-                        "why": "potentially relevant; manual screening required"
-                    })
+                        "why": (
+                            "potentially relevant; "
+                            "manual screening required"
+                        )
+                    }
 
                 continue
 
@@ -518,21 +605,25 @@ def main():
                 tier=tier,
                 outlet=outlet,
                 t=it["title"],
+                summary=it["desc"],
                 url=url,
                 urls=[url],
                 src=1,
                 conf=conf
             )
 
+            # No reliable geographic match: retain for manual review.
             if not p:
-                review.append(
-                    dict(rec, why="no place found")
+                review_by_url[url] = dict(
+                    rec,
+                    why="no place found"
                 )
                 continue
 
             if conf == "medium":
-                review.append(
-                    dict(rec, why="place needs a check")
+                review_by_url[url] = dict(
+                    rec,
+                    why="place needs a check"
                 )
 
             # Merge likely duplicates:
@@ -603,7 +694,17 @@ def main():
         reverse=True
     )
 
-    # Keep a bounded URL history.
+    # Keep review items within the same history window.
+    review = sorted(
+        (
+            item for item in review_by_url.values()
+            if item.get("d", "") >= cut
+        ),
+        key=lambda item: item.get("d", ""),
+        reverse=True
+    )
+
+    # Bound the stored URL history.
     scanned_list = sorted(scanned)
 
     if len(scanned_list) > 10000:
@@ -620,11 +721,11 @@ def main():
         filter_version=FILTER_VERSION
     )
 
-    with open(out_path, "w") as f:
-        json.dump(output, f, separators=(",", ":"))
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(output, f, separators=(",", ":"), ensure_ascii=False)
 
-    with open(rev_path, "w") as f:
-        json.dump(review, f, indent=1)
+    with open(rev_path, "w", encoding="utf-8") as f:
+        json.dump(review, f, indent=1, ensure_ascii=False)
 
     print(
         f"events: {len(events)}  "
