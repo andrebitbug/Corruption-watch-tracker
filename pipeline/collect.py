@@ -11,6 +11,10 @@ Sources:
 Outputs:
 - site/data/live-events.json
 - pipeline/data/review.json
+
+Only reports with a credible corruption indicator, a public-sector
+connection, a publication date, and a reliable Philippine location
+are published as map events.
 """
 
 import argparse
@@ -53,108 +57,205 @@ UA = (
 )
 
 REQUEST_DELAY = 2
-FILTER_VERSION = 8
+
+# Increment this whenever screening rules change.
+FILTER_VERSION = 9
 
 
 # ---------------------------------------------------------------------
-# CORRUPTION SCREENING RULES
+# SCREENING RULES
 # ---------------------------------------------------------------------
 
-# Strong indicators. These can qualify an article for the map,
-# provided it also has a publication date and a reliable location.
-RELEVANT = re.compile(
+# Explicit corruption indicators.
+STRONG_CORRUPTION = re.compile(
     r"\b("
-    r"corrupt\w*|graft|malversation|plunder|"
-    r"ghost[\s-]+(?:project|projects|flood|road|bridge|school|employee)s?|"
-    r"kickback\w*|over[\s-]?pric\w*|anomal\w*|"
-    r"irregularit\w*|commission on audit|COA|"
-    r"ombudsman|sandiganbayan|brib\w*|extortion|"
-    r"unliquidated|substandard|flood[\s-]control|"
-    r"\bICI\b|ghost employee\w*|pork barrel|"
-    r"overprice\w*|PhilGEPS|bid[\s-]rigging|"
-    r"misuse of (?:funds|public funds|government funds)|"
-    r"illegal(?:ly)? (?:disburse|spend)\w*|"
-    r"falsif\w*|embezzl\w*|"
-    r"notice of disallowance|disallowance|"
-    r"questioned (?:funds|expenses|projects|transactions)|"
-    r"questionable (?:funds|expenses|projects|transactions)|"
-    r"funds (?:misused|mismanaged|missing|unaccounted)|"
+    r"corruption|corrupt(?:ion|ed|ing)?|graft|malversation|plunder|"
+    r"kickback\w*|bribery|bribe[ds]?|extortion|"
+    r"embezzl\w*|misappropriat\w*|"
+    r"money laundering|"
+    r"ghost[\s-]+(?:project|projects|employee|employees)|"
+    r"falsif\w*|"
+    r"bid[\s-]rigging|rigged bidding|bidder collusion|"
     r"contract[\s-]splitting|"
-    r"bidder collusion|rigged bidding|"
+    r"notice of disallowance|"
+    r"disallowance|"
+    r"unliquidated funds|"
+    r"questioned (?:funds|expenses|transactions|projects)|"
     r"public funds diverted|"
-    r"anomalous (?:project|projects|contract|contracts|transaction|transactions)"
+    r"misuse of (?:public|government) funds|"
+    r"misappropriation of (?:public|government) funds|"
+    r"overpriced government project|"
+    r"overpricing of (?:government|public) (?:project|contract|procurement)|"
+    r"anomalous (?:government|public) (?:project|contract|procurement)|"
+    r"substandard government project"
     r")\b",
     re.I,
 )
 
-# These terms are not automatically treated as corruption.
-# They are sent to manual review for verification.
+# A public-sector connection is required before an article becomes
+# a map event. Merely mentioning a government office is not enough
+# without a strong corruption indicator.
+PUBLIC_SECTOR = re.compile(
+    r"\b("
+    r"government|gov't|public funds|government funds|taxpayer money|"
+    r"public money|state funds|national government|local government|"
+    r"government contract|public contract|government procurement|"
+    r"public procurement|public project|government project|"
+    r"public works|"
+    r"public official|government official|elected official|"
+    r"mayor|vice mayor|governor|vice governor|"
+    r"congressman|congresswoman|senator|"
+    r"president|vice president|cabinet official|"
+    r"barangay official|councilor|"
+    r"department of public works|DPWH|"
+    r"department of education|DepEd|"
+    r"department of health|DOH|"
+    r"department of agriculture|DA|"
+    r"bureau of internal revenue|BIR|"
+    r"bureau of customs|BOC|"
+    r"Philippine government|"
+    r"commission on audit|COA|"
+    r"office of the ombudsman|ombudsman|"
+    r"sandiganbayan|"
+    r"PhilGEPS|"
+    r"public bidding|government bidding|"
+    r"government agency|government agencies"
+    r")\b",
+    re.I,
+)
+
+# Additional combinations that can establish an audit or
+# procurement irregularity. These require an explicit action or finding.
+AUDIT_IRREGULARITY = re.compile(
+    r"\b("
+    r"COA (?:flags|flagged|questions|questioned|disallows|disallowed)|"
+    r"auditors? (?:flag|flagged|question|questioned|disallowed)|"
+    r"notice of disallowance|"
+    r"COA disallowance|"
+    r"unliquidated (?:funds|cash advances|expenses)|"
+    r"questioned (?:funds|expenses|transactions|projects)|"
+    r"funds found (?:missing|unaccounted|misused)|"
+    r"irregular (?:government|public) (?:spending|procurement|bidding)|"
+    r"anomalous (?:government|public) (?:project|contract|procurement)|"
+    r"ghost (?:government|public) project|"
+    r"substandard (?:government|public) project|"
+    r"overpriced (?:government|public) project|"
+    r"rigged (?:government|public) bidding|"
+    r"contract splitting"
+    r")\b",
+    re.I,
+)
+
+# Broad terms are review candidates only.
+# They do not independently qualify an article for the map.
 REVIEW_CANDIDATE = re.compile(
     r"\b("
     r"procurement|bidding|contractor|contract|"
     r"government funds|public funds|national budget|"
     r"budget allocation|infrastructure project|"
-    r"public works|government project|DPWH|"
+    r"public works|government project|"
     r"officials? accused|officials? linked|"
-    r"bribery allegation|corruption allegation|"
-    r"fraud|embezzl\w*|questionable transaction|"
-    r"questionable spending|state auditor|"
-    r"audit finding|audit findings|"
-    r"complaint filed|investigation|probe|"
+    r"bribery allegation|bribery claims|"
+    r"corruption allegation|corruption claims|"
+    r"fraud|embezzl\w*|"
+    r"questionable transaction|questionable spending|"
+    r"state auditor|audit finding|audit findings|"
+    r"complaint filed|filed a complaint|"
+    r"investigation|probe|"
     r"COA flags|COA flagged|COA questions|"
-    r"COA questions spending|"
     r"flagged by auditors|"
     r"irregular spending|"
-    r"unaccounted funds|"
-    r"missing funds|"
-    r"project delays|"
-    r"cost overrun|cost overruns|"
-    r"contract awarded|"
-    r"government supplier|"
-    r"public bidding|"
-    r"lifestyle check|"
-    r"statement of assets|SALN"
+    r"unaccounted funds|missing funds|"
+    r"project delays|cost overrun|cost overruns|"
+    r"contract awarded|government supplier|"
+    r"public bidding|lifestyle check|"
+    r"statement of assets|SALN|"
+    r"kickback|graft|malversation|plunder|"
+    r"bribery|extortion|corruption"
     r")\b",
     re.I,
 )
 
+
+# ---------------------------------------------------------------------
+# CATEGORY CLASSIFICATION
+# ---------------------------------------------------------------------
+
 CATS = [
     (
         "Bribery or extortion",
-        r"brib\w+|extortion|kotong|payola",
+        r"brib\w*|extortion|kotong|payola",
     ),
     (
         "Audit finding",
-        r"commission on audit|\bCOA\b|unliquidated|audit|disallowance|questioned",
+        r"commission on audit|\bCOA\b|"
+        r"disallowance|unliquidated|questioned funds|"
+        r"questioned expenses|audit finding",
     ),
     (
         "Ghost or substandard project",
-        r"ghost|substandard|incomplete project|non-?existent project",
+        r"ghost[\s-]+(?:project|employee)|"
+        r"substandard (?:government|public) project|"
+        r"incomplete government project|"
+        r"non-?existent government project",
     ),
     (
         "Procurement irregularity",
-        r"over[\s-]?pric\w*|procurement|bidding|bid[\s-]rigging|PhilGEPS|contractor|contract[\s-]splitting",
+        r"overpric\w*|bid[\s-]rigging|rigged bidding|"
+        r"contract[\s-]splitting|bidder collusion|"
+        r"government procurement irregularity",
     ),
     (
         "Graft or malversation",
-        r"graft|malversation|plunder|kickback|misuse of|corrupt\w*|anomal\w*|irregularit\w*|embezzl\w*|diverted",
+        r"graft|malversation|plunder|kickback|"
+        r"corrupt\w*|embezzl\w*|misappropriat\w*|"
+        r"misuse of (?:public|government) funds|"
+        r"public funds diverted|money laundering",
     ),
 ]
+
+
+# ---------------------------------------------------------------------
+# LEGAL STAGE CLASSIFICATION
+# ---------------------------------------------------------------------
+
+# No default legal stage is assigned.
+# If the available text does not establish a stage, it is Unspecified.
 
 STAGES = [
     (
         "Resolved",
-        r"\bconvict\w+|\bacquit\w+|\bdismiss\w+ (?:the )?(?:case|charges?)|\bcleared\b|\bexonerat\w+",
+        r"\bconvict\w*|\bacquit\w*|"
+        r"\bdismissed (?:the )?(?:case|charges?)|"
+        r"\bcase dismissed\b|\bcleared\b|\bexonerat\w*",
     ),
     (
         "Charged in court",
-        r"\bcharged\b|\bindict\w+|\barraign\w+|sandiganbayan|\bfiles? (?:graft|plunder|malversation) (?:charges?|case)|\bwarrant\b",
+        r"\bcharged with\b|\bindict\w*|\barraign\w*|"
+        r"\bfiled (?:graft|plunder|malversation) charges\b|"
+        r"\bcriminal charges? filed\b|"
+        r"\bcharges? filed in court\b",
     ),
     (
         "Complaint filed",
-        r"complaint|\bfiled (?:a )?case|\bpetition\b|\bombudsman\b|\binvestigat\w+|\bprobe\b",
+        r"\bcomplaint filed\b|\bfiled a complaint\b|"
+        r"\bcomplaint lodged\b|\bpetition filed\b",
+    ),
+    (
+        "Under investigation",
+        r"\bunder investigation\b|\binvestigat\w*|"
+        r"\bprobe(?:d)? into\b|\bprobing\b|"
+        r"\bNBI summons\b|\bOmbudsman investigates\b",
+    ),
+    (
+        "Allegation",
+        r"\balleg(?:e|ed|es|ing)\b|"
+        r"\baccus(?:e|ed|es|ing)\b|"
+        r"\bclaims? of\b|\balleged irregularit\w*|"
+        r"\bsuspected\b",
     ),
 ]
+
 
 STOP_NAMES = {
     "real", "pilar", "rizal", "bataan", "mabini",
@@ -264,7 +365,7 @@ def norm(value):
     return value
 
 
-def first(rules, text, default):
+def first(rules, text, default=None):
     for name, pattern in rules:
         if re.search(pattern, text, re.I):
             return name
@@ -298,6 +399,60 @@ def save_json(path, data, pretty=False):
             indent=2 if pretty else None,
             separators=None if pretty else (",", ":"),
         )
+
+
+# ---------------------------------------------------------------------
+# CORRUPTION CLASSIFICATION
+# ---------------------------------------------------------------------
+
+def classify_article(text):
+    """
+    Returns:
+        category, reason
+
+    An article qualifies only when:
+    - It contains a strong corruption indicator; AND
+    - It has a public-sector connection.
+
+    Audit/procurement findings can also qualify when an explicit
+    irregularity or adverse finding is described.
+    """
+
+    has_strong_indicator = bool(STRONG_CORRUPTION.search(text))
+    has_public_connection = bool(PUBLIC_SECTOR.search(text))
+    has_audit_finding = bool(AUDIT_IRREGULARITY.search(text))
+
+    if has_audit_finding and has_public_connection:
+        category = first(CATS, text)
+
+        if category:
+            return category, None
+
+        return "Audit finding", None
+
+    if has_strong_indicator and has_public_connection:
+        category = first(CATS, text)
+
+        if category:
+            return category, None
+
+    if has_strong_indicator and not has_public_connection:
+        return None, (
+            "corruption indicator found, but public-sector "
+            "connection needs verification"
+        )
+
+    if REVIEW_CANDIDATE.search(text):
+        return None, (
+            "possible governance, audit, procurement, or "
+            "public-funds issue; relevance needs verification"
+        )
+
+    return None, None
+
+
+def classify_stage(text):
+    return first(STAGES, text, "Unspecified")
 
 
 # ---------------------------------------------------------------------
@@ -355,7 +510,10 @@ def find_place(text, gaz, rx):
 
     hits = [
         hit for hit in hits
-        if not any(hit != other and hit in other for other in hits)
+        if not any(
+            hit != other and hit in other
+            for other in hits
+        )
     ]
 
     provinces_mentioned = {
@@ -372,7 +530,9 @@ def find_place(text, gaz, rx):
 
         if len(city_candidates) == 1:
             item = city_candidates[0]
-            confidence = "high" if len(gaz[hit]) == 1 else "medium"
+            confidence = (
+                "high" if len(gaz[hit]) == 1 else "medium"
+            )
 
             return item[3], item[2], item[1], confidence
 
@@ -490,11 +650,16 @@ def load_history_settings(seed_path):
     seed = load_json(seed_path, {})
 
     start = parse_date(seed.get("history_start", "2024-01-01"))
+
     if not start:
         start = datetime.date(2024, 1, 1)
 
     end_value = seed.get("history_end", "")
-    end = parse_date(end_value) if end_value else datetime.date.today()
+    end = (
+        parse_date(end_value)
+        if end_value
+        else datetime.date.today()
+    )
 
     if not end:
         end = datetime.date.today()
@@ -502,7 +667,9 @@ def load_history_settings(seed_path):
     end = min(end, datetime.date.today())
 
     if start > end:
-        raise ValueError("history_start cannot be later than history_end")
+        raise ValueError(
+            "history_start cannot be later than history_end"
+        )
 
     archive_dir = resolve_path(
         seed.get("output_dir", "data/history-archives")
@@ -522,6 +689,7 @@ def load_archive_files(seed, archive_dir, extra_files):
             continue
 
         file_value = source.get("file", "").strip()
+
         if file_value:
             files.append(resolve_path(file_value))
 
@@ -544,7 +712,7 @@ def load_archive_files(seed, archive_dir, extra_files):
 # EVENT CREATION AND DEDUPLICATION
 # ---------------------------------------------------------------------
 
-def make_record(item, outlet, tier, gaz, rx):
+def make_record(item, outlet, tier, gaz, rx, category):
     title = clean_text(item.get("title", ""))
     description = clean_text(item.get("desc", ""))
     url = item.get("url", "")
@@ -552,15 +720,17 @@ def make_record(item, outlet, tier, gaz, rx):
 
     text = title + ". " + description
 
-    region, province, city, confidence = find_place(text, gaz, rx)
+    region, province, city, confidence = find_place(
+        text, gaz, rx
+    )
 
     return {
         "d": published.isoformat() if published else None,
         "r": region,
         "p": province,
         "c": city,
-        "cat": first(CATS, text, "Graft or malversation"),
-        "st": first(STAGES, text, "Allegation"),
+        "cat": category,
+        "st": classify_stage(text),
         "tier": tier,
         "outlet": item.get("source") or outlet,
         "t": title,
@@ -646,11 +816,11 @@ def process_item(
     published = item.get("date")
     text = title + ". " + description
 
-    is_relevant = bool(RELEVANT.search(text))
-    needs_review = bool(REVIEW_CANDIDATE.search(text))
-
     if not published:
-        if is_relevant or needs_review:
+        if (
+            STRONG_CORRUPTION.search(text)
+            or REVIEW_CANDIDATE.search(text)
+        ):
             review.append({
                 "t": title,
                 "url": url,
@@ -664,20 +834,17 @@ def process_item(
     if not (start_date <= published <= end_date):
         return
 
-    record = make_record(item, outlet, tier, gaz, rx)
+    category, classification_reason = classify_article(text)
 
-    place_key = record["c"] or record["p"]
-    if place_key:
-        coverage[place_key] = coverage.get(place_key, 0) + 1
+    record = make_record(
+        item, outlet, tier, gaz, rx, category
+    )
 
-    if not is_relevant:
-        if needs_review:
+    if not category:
+        if classification_reason:
             review.append({
                 **record,
-                "why": (
-                    "possible governance, audit, procurement, "
-                    "or public-funds issue; relevance needs verification"
-                ),
+                "why": classification_reason,
             })
         return
 
@@ -688,13 +855,19 @@ def process_item(
         })
         return
 
-    if record["conf"] == "medium":
+    # Medium-confidence locations require manual verification.
+    # They are not published on the map automatically.
+    if record["conf"] != "high":
         review.append({
             **record,
-            "why": "place needs manual verification",
+            "why": "location needs manual verification",
         })
+        return
 
     if merge_duplicate(events, record):
+        place_key = record["c"] or record["p"]
+        if place_key:
+            coverage[place_key] = coverage.get(place_key, 0) + 1
         return
 
     record["id"] = hashlib.sha1(
@@ -702,6 +875,11 @@ def process_item(
     ).hexdigest()[:10]
 
     events.append(record)
+
+    place_key = record["c"] or record["p"]
+
+    if place_key:
+        coverage[place_key] = coverage.get(place_key, 0) + 1
 
 
 # ---------------------------------------------------------------------
@@ -737,7 +915,10 @@ def load_live_sources():
             print(f"feed ok: {name}")
 
         except Exception as exc:
-            print(f"feed failed: {name} {exc}", file=sys.stderr)
+            print(
+                f"feed failed: {name} {exc}",
+                file=sys.stderr,
+            )
 
         time.sleep(REQUEST_DELAY)
 
@@ -763,7 +944,10 @@ def load_archive_sources(files):
             print(f"archive loaded: {path.name}")
 
         except Exception as exc:
-            print(f"archive failed: {path} {exc}", file=sys.stderr)
+            print(
+                f"archive failed: {path} {exc}",
+                file=sys.stderr,
+            )
 
     return sources
 
@@ -774,7 +958,9 @@ def load_archive_sources(files):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Collect corruption-related Philippine news reports."
+        description=(
+            "Collect corruption-related Philippine news reports."
+        )
     )
 
     parser.add_argument(
@@ -807,19 +993,24 @@ def main():
     places = load_json(PLACES_PATH)
 
     if not places:
-        raise RuntimeError(f"Could not load places.json: {PLACES_PATH}")
+        raise RuntimeError(
+            f"Could not load places.json: {PLACES_PATH}"
+        )
 
     gaz, rx = build_gazetteer(places)
 
     seed_path = Path(args.history_seed)
+
     if not seed_path.is_absolute():
         seed_path = HERE / seed_path
 
-    seed, start_date, end_date, archive_dir = load_history_settings(
-        seed_path
+    seed, start_date, end_date, archive_dir = (
+        load_history_settings(seed_path)
     )
 
-    extra_files = [resolve_path(value) for value in args.file]
+    extra_files = [
+        resolve_path(value) for value in args.file
+    ]
 
     print("Corruption Watch Collector")
     print(f"Historical mode: {args.history}")
@@ -843,23 +1034,38 @@ def main():
             f"Filter updated ({previous_filter_version} -> "
             f"{FILTER_VERSION}). Reprocessing previously scanned URLs."
         )
+
         events = []
         scanned = set()
         coverage = {}
         review_by_url = {}
+
     else:
         events = []
 
         for event in old.get("events", []):
             try:
-                event_date = datetime.date.fromisoformat(event["d"])
+                event_date = datetime.date.fromisoformat(
+                    event["d"]
+                )
+
                 if start_date <= event_date <= end_date:
                     events.append(event)
+
             except (ValueError, TypeError, KeyError):
                 continue
 
         scanned = set(old.get("scanned", []))
-        coverage = dict(old.get("coverage", {}))
+        coverage = {}
+
+        # Rebuild coverage from retained map events.
+        for event in events:
+            place_key = event.get("c") or event.get("p")
+
+            if place_key:
+                coverage[place_key] = (
+                    coverage.get(place_key, 0) + 1
+                )
 
         # Preserve previous review entries on normal scheduled runs.
         review_by_url = {
@@ -885,7 +1091,9 @@ def main():
         archive_files = load_archive_files(
             seed, archive_dir, extra_files
         )
+
         sources.extend(load_archive_sources(archive_files))
+
     elif extra_files:
         sources.extend(load_archive_sources(extra_files))
 
@@ -898,8 +1106,12 @@ def main():
 
         try:
             items = list(
-                parse_feed(source["xml"], default_outlet=outlet)
+                parse_feed(
+                    source["xml"],
+                    default_outlet=outlet,
+                )
             )
+
         except Exception as exc:
             print(
                 f"source parse failed: {outlet}: {exc}",
@@ -939,13 +1151,31 @@ def main():
                 coverage,
             )
 
-            for review_item in article_review:
-                review_by_url[url] = review_item
+            if article_review:
+                review_by_url[url] = article_review[-1]
+            else:
+                # Remove an old review entry if this URL has now
+                # qualified as an event or is no longer review-worthy.
+                review_by_url.pop(url, None)
 
         print(
             f"  processed {source_new} new URLs "
             f"from {outlet} ({source['kind']})"
         )
+
+    # Do not retain review entries for articles that are now map events.
+    event_urls = set()
+
+    for event in events:
+        if event.get("url"):
+            event_urls.add(event["url"])
+
+        event_urls.update(
+            url for url in event.get("urls", []) if url
+        )
+
+    for url in event_urls:
+        review_by_url.pop(url, None)
 
     review = list(review_by_url.values())
 
