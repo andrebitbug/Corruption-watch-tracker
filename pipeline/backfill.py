@@ -3,20 +3,13 @@
 """
 Historical News Backfill
 
-Collects historical article records from:
-1. RSS feeds
-2. Atom feeds
-3. XML sitemap indexes
-4. XML URL sitemaps
-5. Article pages linked by sitemaps
-
-It extracts article metadata from the actual pages and filters by
-publication date. It does not invent dates or article records.
+Collects genuine historical article records from RSS/Atom feeds,
+XML sitemaps, and accessible article pages.
 
 Run from the pipeline directory:
     python3 backfill.py
     python3 backfill.py --start 2022-01-01
-    python3 backfill.py --start 2024-01-01 --limit 3000
+    python3 backfill.py --start 2024-01-01 --limit 500
 
 Output:
     pipeline/data/history-archives/<outlet>.xml
@@ -34,8 +27,8 @@ from datetime import date, datetime, timezone
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse, urljoin
+from urllib.error import HTTPError
+from urllib.parse import urlparse, urljoin, urldefrag
 from urllib.request import Request, urlopen
 
 
@@ -43,14 +36,18 @@ BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_SEED = BASE_DIR / "history-seed.json"
 
 USER_AGENT = (
-    "CorruptionWatchResearchBot/1.0 "
-    "(historical news indexing; contact: project maintainer)"
+    "Mozilla/5.0 (compatible; CorruptionWatchResearchBot/1.0)"
 )
 
-DEFAULT_TIMEOUT = 25
-DEFAULT_DELAY = 0.4
-DEFAULT_LIMIT = 2500
+DEFAULT_TIMEOUT = 12
+DEFAULT_DELAY = 0.2
+DEFAULT_LIMIT = 300
+
 MAX_RESPONSE_BYTES = 15 * 1024 * 1024
+MAX_SITEMAPS_PER_SOURCE = 30
+MAX_SITEMAP_URLS = 10000
+MAX_CONSECUTIVE_403 = 3
+MAX_CONSECUTIVE_ERRORS = 30
 
 COMMON_SITEMAPS = [
     "/sitemap.xml",
@@ -58,6 +55,19 @@ COMMON_SITEMAPS = [
     "/sitemap-index.xml",
     "/sitemap-index.xml.gz",
 ]
+
+EXCLUDED_PATH_PARTS = (
+    "/tag/",
+    "/tags/",
+    "/category/",
+    "/categories/",
+    "/author/",
+    "/authors/",
+    "/search/",
+    "/page/",
+    "/wp-content/",
+    "/wp-admin/",
+)
 
 
 def clean_text(value):
@@ -113,9 +123,11 @@ def local_name(tag):
 
 def child_text(element, names):
     names = {name.lower() for name in names}
+
     for child in element.iter():
         if local_name(child.tag) in names and child.text:
             return clean_text(child.text)
+
     return ""
 
 
@@ -149,16 +161,33 @@ def same_domain(url, allowed_domain):
         host = (urlparse(url).hostname or "").lower()
         allowed = allowed_domain.lower().lstrip("www.")
         host = host.lstrip("www.")
+
         return host == allowed or host.endswith("." + allowed)
     except Exception:
         return False
 
 
+def is_article_url(url):
+    """Reject common non-article sitemap URLs."""
+    parsed = urlparse(url)
+    path = parsed.path.lower()
+
+    if not path or path == "/":
+        return False
+
+    if any(part in path for part in EXCLUDED_PATH_PARTS):
+        return False
+
+    if path.endswith((
+        ".jpg", ".jpeg", ".png", ".gif", ".webp",
+        ".pdf", ".xml", ".css", ".js",
+    )):
+        return False
+
+    return True
+
+
 def discover_sitemaps(base_url):
-    """
-    Discover sitemap URLs from robots.txt first, then try common
-    XML sitemap locations. Only XML sitemap files are accepted.
-    """
     parsed = urlparse(base_url)
     origin = f"{parsed.scheme}://{parsed.netloc}"
     found = []
@@ -166,17 +195,22 @@ def discover_sitemaps(base_url):
     robots_url = urljoin(origin, "/robots.txt")
 
     try:
-        robots = fetch_url(robots_url).decode("utf-8", errors="replace")
+        robots = fetch_url(robots_url).decode(
+            "utf-8", errors="replace"
+        )
+
         for line in robots.splitlines():
             match = re.match(
                 r"\s*sitemap\s*:\s*(https?://\S+)",
                 line,
                 flags=re.IGNORECASE,
             )
+
             if match:
                 found.append(match.group(1).strip())
-    except Exception:
-        pass
+
+    except Exception as exc:
+        print(f"  robots.txt unavailable: {exc}")
 
     found.extend(urljoin(origin, path) for path in COMMON_SITEMAPS)
 
@@ -191,47 +225,69 @@ def discover_sitemaps(base_url):
     return unique
 
 
-def extract_sitemap_urls(sitemap_url, allowed_domain, visited=None, depth=0):
+def extract_sitemap_urls(
+    sitemap_url,
+    allowed_domain,
+    state,
+    depth=0,
+):
     """
-    Reads XML sitemap indexes and URL sitemaps recursively.
-    Returns article URLs only; sitemap lastmod is not treated as
-    the article publication date.
-    """
-    if visited is None:
-        visited = set()
+    Recursively reads XML sitemap indexes and URL sitemaps.
 
-    if sitemap_url in visited or depth > 3:
+    Global limits prevent huge sitemap indexes from consuming
+    excessive time and memory.
+    """
+    if depth > 3:
         return []
 
-    visited.add(sitemap_url)
+    if sitemap_url in state["visited"]:
+        return []
+
+    if state["sitemaps"] >= MAX_SITEMAPS_PER_SOURCE:
+        return []
+
+    if len(state["urls"]) >= MAX_SITEMAP_URLS:
+        return []
+
+    state["visited"].add(sitemap_url)
+    state["sitemaps"] += 1
 
     try:
         raw = fetch_url(sitemap_url)
         root = ET.fromstring(raw)
+
+    except HTTPError as exc:
+        print(f"  sitemap unavailable: HTTP {exc.code}")
+        return []
+
     except Exception as exc:
-        print(f"  sitemap unavailable: {sitemap_url} ({exc})")
+        print(f"  sitemap unavailable: {exc}")
         return []
 
     root_type = local_name(root.tag)
-    results = []
 
     if root_type == "sitemapindex":
-        child_sitemaps = []
+        children = []
 
         for item in root:
             if local_name(item.tag) == "sitemap":
                 loc = child_text(item, {"loc"})
-                if loc and same_domain(loc, allowed_domain):
-                    child_sitemaps.append(loc)
 
-        for child_url in child_sitemaps:
-            results.extend(
-                extract_sitemap_urls(
-                    child_url,
-                    allowed_domain,
-                    visited,
-                    depth + 1,
-                )
+                if loc and same_domain(loc, allowed_domain):
+                    children.append(loc)
+
+        for child_url in children:
+            if (
+                state["sitemaps"] >= MAX_SITEMAPS_PER_SOURCE
+                or len(state["urls"]) >= MAX_SITEMAP_URLS
+            ):
+                break
+
+            extract_sitemap_urls(
+                child_url,
+                allowed_domain,
+                state,
+                depth + 1,
             )
 
     elif root_type == "urlset":
@@ -240,15 +296,25 @@ def extract_sitemap_urls(sitemap_url, allowed_domain, visited=None, depth=0):
                 continue
 
             loc = child_text(item, {"loc"})
-            if loc and same_domain(loc, allowed_domain):
-                results.append(loc)
 
-    return results
+            if (
+                loc
+                and same_domain(loc, allowed_domain)
+                and is_article_url(loc)
+            ):
+                loc = urldefrag(loc)[0]
+                state["urls"].add(loc)
+
+                if len(state["urls"]) >= MAX_SITEMAP_URLS:
+                    break
+
+    return list(state["urls"])
 
 
 class ArticleHTMLParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
+
         self.meta = {}
         self.title_parts = []
         self.in_title = False
@@ -269,6 +335,7 @@ class ArticleHTMLParser(HTMLParser):
             ).lower()
 
             content = attrs.get("content", "")
+
             if key and content:
                 self.meta.setdefault(key, content)
 
@@ -277,6 +344,7 @@ class ArticleHTMLParser(HTMLParser):
 
         elif tag == "time":
             value = attrs.get("datetime")
+
             if value:
                 self.time_dates.append(value)
 
@@ -301,12 +369,20 @@ class ArticleHTMLParser(HTMLParser):
             self.jsonld_parts.append(data)
 
 
-def find_jsonld_values(value, date_values, title_values, description_values):
+def find_jsonld_values(
+    value,
+    date_values,
+    title_values,
+    description_values,
+):
     if isinstance(value, dict):
         for key, item in value.items():
             key_lower = key.lower()
 
-            if key_lower in ("datepublished", "datecreated"):
+            if key_lower in (
+                "datepublished",
+                "datecreated",
+            ):
                 if isinstance(item, str):
                     date_values.append(item)
 
@@ -314,8 +390,8 @@ def find_jsonld_values(value, date_values, title_values, description_values):
                 if isinstance(item, str):
                     title_values.append(item)
 
-            elif key_lower in ("description", "articlebody"):
-                if isinstance(item, str) and key_lower == "description":
+            elif key_lower == "description":
+                if isinstance(item, str):
                     description_values.append(item)
 
             find_jsonld_values(
@@ -336,11 +412,6 @@ def find_jsonld_values(value, date_values, title_values, description_values):
 
 
 def extract_article_page(url):
-    """
-    Extracts metadata from the actual article page.
-    Publication dates are taken from page metadata, not URL dates
-    or sitemap last-modified values.
-    """
     raw = fetch_url(url)
     html = raw.decode("utf-8", errors="replace")
 
@@ -356,6 +427,10 @@ def extract_article_page(url):
         meta.get("pubdate", ""),
         meta.get("publish-date", ""),
         meta.get("parsely-pub-date", ""),
+        meta.get("dc.date.issued", ""),
+        meta.get("datecreated", ""),
+        meta.get("article:published", ""),
+        meta.get("publication_date", ""),
     ]
 
     title_candidates = [
@@ -370,37 +445,44 @@ def extract_article_page(url):
         meta.get("twitter:description", ""),
     ]
 
-    for value in parser.time_dates:
-        date_candidates.append(value)
+    date_candidates.extend(parser.time_dates)
 
     for script in parser.jsonld_parts:
         try:
             data = json.loads(script)
+
             find_jsonld_values(
                 data,
                 date_candidates,
                 title_candidates,
                 description_candidates,
             )
+
         except Exception:
             continue
 
     published = None
+
     for candidate in date_candidates:
         published = parse_date(candidate)
+
         if published:
             break
 
     title = next(
-        (clean_text(x) for x in title_candidates if clean_text(x)),
+        (
+            clean_text(value)
+            for value in title_candidates
+            if clean_text(value)
+        ),
         "",
     )
 
     description = next(
         (
-            clean_text(x)
-            for x in description_candidates
-            if clean_text(x)
+            clean_text(value)
+            for value in description_candidates
+            if clean_text(value)
         ),
         "",
     )
@@ -422,24 +504,25 @@ def parse_feed(raw, outlet):
     items = []
 
     for element in root.iter():
-        kind = local_name(element.tag)
-
-        if kind not in ("item", "entry"):
+        if local_name(element.tag) not in ("item", "entry"):
             continue
 
         title = child_text(element, {"title"})
+
         description = child_text(
             element,
             {"description", "summary", "content"},
         )
 
         link = ""
+
         for child in element:
             if local_name(child.tag) == "link":
                 link = (
                     child.attrib.get("href")
                     or (child.text or "").strip()
                 )
+
                 if link:
                     break
 
@@ -467,9 +550,26 @@ def parse_feed(raw, outlet):
     return items
 
 
+def read_existing_archive(path, outlet):
+    if not path.exists():
+        return []
+
+    try:
+        items = parse_feed(path.read_bytes(), outlet)
+
+        return [
+            item for item in items
+            if item.get("url") and item.get("date")
+        ]
+
+    except Exception as exc:
+        print(f"  existing archive could not be read: {exc}")
+        return []
+
+
 def xml_text(parent, tag, value):
     child = ET.SubElement(parent, tag)
-    child.text = value or ""
+    child.text = str(value) if value is not None else ""
 
 
 def write_rss(path, outlet, records):
@@ -494,8 +594,7 @@ def write_rss(path, outlet, records):
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    tree = ET.ElementTree(rss)
-    tree.write(
+    ET.ElementTree(rss).write(
         path,
         encoding="utf-8",
         xml_declaration=True,
@@ -513,30 +612,37 @@ def collect_source(source, start_date, end_date, limit, delay):
     local_file = source.get("file", "").strip()
     sitemap_urls = source.get("sitemap_urls", [])
 
-    print(f"\n=== {outlet} ===")
+    print(f"\n=== {outlet} ===", flush=True)
 
     records_by_url = {}
-    article_urls = []
 
-    # 1. Read a local RSS/Atom archive if supplied.
+    # 1. Existing local feed/archive.
     if local_file:
         local_path = Path(local_file)
+
         if not local_path.is_absolute():
             local_path = BASE_DIR / local_path
 
         if local_path.exists():
             try:
-                raw = local_path.read_bytes()
-                for item in parse_feed(raw, outlet):
+                for item in parse_feed(
+                    local_path.read_bytes(),
+                    outlet,
+                ):
                     if item["url"]:
                         records_by_url[item["url"]] = item
-                print(f"  local feed entries: {len(records_by_url)}")
-            except Exception as exc:
-                print(f"  local feed failed: {exc}")
-        else:
-            print(f"  local file not found: {local_path}")
 
-    # 2. Read the configured RSS/Atom feed.
+                print(
+                    f"  local feed entries: {len(records_by_url)}",
+                    flush=True,
+                )
+
+            except Exception as exc:
+                print(f"  local feed failed: {exc}", flush=True)
+
+    # 2. Configured RSS/Atom.
+    feed_blocked = False
+
     if feed_url:
         try:
             raw = fetch_url(feed_url)
@@ -546,12 +652,19 @@ def collect_source(source, start_date, end_date, limit, delay):
                 if item["url"]:
                     records_by_url[item["url"]] = item
 
-            print(f"  RSS/Atom entries: {len(feed_items)}")
+            print(
+                f"  RSS/Atom entries: {len(feed_items)}",
+                flush=True,
+            )
+
+        except HTTPError as exc:
+            print(f"  RSS/Atom feed failed: HTTP {exc.code}", flush=True)
+            feed_blocked = exc.code == 403
 
         except Exception as exc:
-            print(f"  RSS/Atom feed failed: {exc}")
+            print(f"  RSS/Atom feed failed: {exc}", flush=True)
 
-    # 3. Discover XML sitemaps from the outlet's domain.
+    # 3. Sitemap discovery.
     allowed_domain = ""
 
     if feed_url:
@@ -560,67 +673,123 @@ def collect_source(source, start_date, end_date, limit, delay):
     if not allowed_domain and sitemap_urls:
         allowed_domain = urlparse(sitemap_urls[0]).hostname or ""
 
-    discovered = []
+    discovered = list(sitemap_urls)
 
-    if sitemap_urls:
-        discovered.extend(sitemap_urls)
-    elif feed_url:
-        discovered.extend(discover_sitemaps(feed_url))
+    if not discovered and feed_url and not feed_blocked:
+        discovered = discover_sitemaps(feed_url)
 
-    sitemap_seen = set()
-    sitemap_candidates = []
+    state = {
+        "visited": set(),
+        "urls": set(),
+        "sitemaps": 0,
+    }
 
     for sitemap_url in discovered:
-        if sitemap_url in sitemap_seen:
-            continue
-        sitemap_seen.add(sitemap_url)
+        if state["sitemaps"] >= MAX_SITEMAPS_PER_SOURCE:
+            break
 
-        sitemap_candidates.extend(
-            extract_sitemap_urls(
-                sitemap_url,
-                allowed_domain,
-            )
+        if len(state["urls"]) >= MAX_SITEMAP_URLS:
+            break
+
+        extract_sitemap_urls(
+            sitemap_url,
+            allowed_domain,
+            state,
         )
 
-    # Unique article URLs, restricted to the outlet's domain.
-    seen = set(records_by_url.keys())
+    article_urls = [
+        url for url in state["urls"]
+        if url not in records_by_url
+    ]
 
-    for url in sitemap_candidates:
-        if (
-            url not in seen
-            and same_domain(url, allowed_domain)
-        ):
-            seen.add(url)
-            article_urls.append(url)
+    print(
+        f"  sitemaps checked: {state['sitemaps']}",
+        flush=True,
+    )
+    print(
+        f"  sitemap article URLs found: {len(state['urls'])}",
+        flush=True,
+    )
+    print(
+        f"  article URLs selected: {min(len(article_urls), limit)}",
+        flush=True,
+    )
 
-    print(f"  sitemap article URLs found: {len(article_urls)}")
-
-    # 4. Fetch actual article pages and extract publication metadata.
+    # 4. Fetch article pages with a circuit breaker.
     fetched = 0
     page_errors = 0
+    consecutive_403 = 0
+    consecutive_errors = 0
 
-    for index, url in enumerate(article_urls[:limit], start=1):
+    selected_urls = article_urls[:limit]
+    total_urls = len(selected_urls)
+
+    for index, url in enumerate(selected_urls, start=1):
         try:
             item = extract_article_page(url)
             fetched += 1
 
+            consecutive_403 = 0
+            consecutive_errors = 0
+
             if item["date"] and item["title"]:
                 records_by_url[url] = item
 
+        except HTTPError as exc:
+            page_errors += 1
+            consecutive_errors += 1
+
+            if exc.code == 403:
+                consecutive_403 += 1
+
+                if consecutive_403 <= 3:
+                    print(
+                        f"  article request blocked: HTTP 403 "
+                        f"({consecutive_403}/{MAX_CONSECUTIVE_403})",
+                        flush=True,
+                    )
+
+                if consecutive_403 >= MAX_CONSECUTIVE_403:
+                    print(
+                        "  STOPPING article requests: "
+                        "source repeatedly returned HTTP 403.",
+                        flush=True,
+                    )
+                    break
+
+            elif page_errors <= 5:
+                print(
+                    f"  article fetch failed: HTTP {exc.code}",
+                    flush=True,
+                )
+
         except Exception as exc:
             page_errors += 1
-            if page_errors <= 5:
-                print(f"  article fetch failed: {url} ({exc})")
+            consecutive_errors += 1
 
-        if index % 100 == 0:
+            if page_errors <= 5:
+                print(
+                    f"  article fetch failed: {exc}",
+                    flush=True,
+                )
+
+        if consecutive_errors >= MAX_CONSECUTIVE_ERRORS:
             print(
-                f"  article pages checked: {index}/"
-                f"{min(len(article_urls), limit)}"
+                "  STOPPING article requests: too many consecutive errors.",
+                flush=True,
+            )
+            break
+
+        if index % 25 == 0 or index == total_urls:
+            print(
+                f"  article pages checked: {index}/{total_urls}; "
+                f"fetched: {fetched}; errors: {page_errors}",
+                flush=True,
             )
 
         time.sleep(delay)
 
-    # 5. Filter by actual publication date.
+    # 5. Filter by publication date.
     final_records = []
 
     for item in records_by_url.values():
@@ -629,10 +798,7 @@ def collect_source(source, start_date, end_date, limit, delay):
         if not published:
             continue
 
-        if published < start_date:
-            continue
-
-        if end_date and published > end_date:
+        if published < start_date or published > end_date:
             continue
 
         if not item.get("title") or not item.get("url"):
@@ -640,16 +806,19 @@ def collect_source(source, start_date, end_date, limit, delay):
 
         final_records.append(item)
 
-    # Deduplicate by URL.
-    unique_records = {}
-    for item in final_records:
-        unique_records[item["url"]] = item
+    unique_records = {
+        item["url"]: item
+        for item in final_records
+    }
 
     final_records = list(unique_records.values())
 
-    print(f"  article pages fetched: {fetched}")
-    print(f"  article page errors: {page_errors}")
-    print(f"  qualifying dated articles: {len(final_records)}")
+    print(f"  article pages fetched: {fetched}", flush=True)
+    print(f"  article page errors: {page_errors}", flush=True)
+    print(
+        f"  qualifying dated articles: {len(final_records)}",
+        flush=True,
+    )
 
     return final_records
 
@@ -662,7 +831,6 @@ def main():
     parser.add_argument(
         "--seed",
         default=str(DEFAULT_SEED),
-        help="Path to history-seed.json",
     )
 
     parser.add_argument(
@@ -679,19 +847,20 @@ def main():
         "--limit",
         type=int,
         default=DEFAULT_LIMIT,
-        help="Maximum sitemap article pages fetched per outlet",
+        help="Maximum article pages fetched per outlet (default: 300)",
     )
 
     parser.add_argument(
         "--delay",
         type=float,
         default=DEFAULT_DELAY,
-        help="Delay in seconds between article page requests",
+        help="Delay between article page requests (default: 0.2)",
     )
 
     args = parser.parse_args()
 
     seed_path = Path(args.seed)
+
     if not seed_path.is_absolute():
         seed_path = BASE_DIR / seed_path
 
@@ -712,19 +881,18 @@ def main():
     end_value = args.end or seed.get("history_end", "")
     end_date = parse_date(end_value) if end_value else date.today()
 
-    if not start_date:
-        print("ERROR: Invalid history_start date.")
-        return 1
-
-    if not end_date:
-        print("ERROR: Invalid history_end date.")
+    if not start_date or not end_date:
+        print("ERROR: Invalid history date.")
         return 1
 
     if start_date > end_date:
         print("ERROR: Start date is later than end date.")
         return 1
 
-    output_dir = Path(seed.get("output_dir", "data/history-archives"))
+    output_dir = Path(
+        seed.get("output_dir", "data/history-archives")
+    )
+
     if not output_dir.is_absolute():
         output_dir = BASE_DIR / output_dir
 
@@ -734,10 +902,11 @@ def main():
         if source.get("enabled") is True
     ]
 
-    print("Historical backfill starting")
-    print(f"Date range: {start_date} to {end_date}")
-    print(f"Enabled sources: {len(sources)}")
-    print(f"Output directory: {output_dir}")
+    print("Historical backfill starting", flush=True)
+    print(f"Date range: {start_date} to {end_date}", flush=True)
+    print(f"Enabled sources: {len(sources)}", flush=True)
+    print(f"Output directory: {output_dir}", flush=True)
+    print(f"Article page limit per outlet: {args.limit}", flush=True)
 
     if not sources:
         print("ERROR: No enabled historical sources found.")
@@ -748,13 +917,19 @@ def main():
 
     for source in sources:
         outlet = source.get("name", "unknown")
+
         safe_name = re.sub(
             r"[^a-z0-9]+",
             "-",
             outlet.lower(),
         ).strip("-")
 
+        output_path = output_dir / f"{safe_name}.xml"
+
         try:
+            # Preserve earlier archive records before adding new ones.
+            existing = read_existing_archive(output_path, outlet)
+
             records = collect_source(
                 source,
                 start_date,
@@ -763,29 +938,54 @@ def main():
                 max(0, args.delay),
             )
 
-            output_path = output_dir / f"{safe_name}.xml"
-            write_rss(output_path, outlet, records)
+            combined = {
+                item["url"]: item
+                for item in existing
+                if item.get("url") and item.get("date")
+            }
 
-            print(f"  saved: {output_path}")
+            for item in records:
+                combined[item["url"]] = item
+
+            final_records = [
+                item
+                for item in combined.values()
+                if item["date"] >= start_date
+                and item["date"] <= end_date
+            ]
+
+            write_rss(output_path, outlet, final_records)
+
+            print(
+                f"  saved: {output_path}",
+                flush=True,
+            )
+            print(
+                f"  total archive records: {len(final_records)}",
+                flush=True,
+            )
+
             total += len(records)
 
         except Exception as exc:
             failed += 1
-            print(f"ERROR processing {outlet}: {exc}")
+            print(
+                f"ERROR processing {outlet}: {exc}",
+                flush=True,
+            )
 
-    print("\n=== BACKFILL SUMMARY ===")
-    print(f"Date range: {start_date} to {end_date}")
-    print(f"Sources processed: {len(sources)}")
-    print(f"Sources with errors: {failed}")
-    print(f"Total qualifying articles: {total}")
-    print(f"Output directory: {output_dir}")
+    print("\n=== BACKFILL SUMMARY ===", flush=True)
+    print(f"Date range: {start_date} to {end_date}", flush=True)
+    print(f"Sources processed: {len(sources)}", flush=True)
+    print(f"Sources with errors: {failed}", flush=True)
+    print(f"New qualifying articles: {total}", flush=True)
+    print(f"Output directory: {output_dir}", flush=True)
 
     if total == 0:
         print(
-            "\nWARNING: No dated articles were collected. "
-            "This does not mean there were no articles. "
-            "The source may block access or may not expose "
-            "historical XML sitemaps."
+            "WARNING: No new dated articles collected. "
+            "Existing archive files, if any, were preserved.",
+            flush=True,
         )
 
     return 0 if failed == 0 else 1
