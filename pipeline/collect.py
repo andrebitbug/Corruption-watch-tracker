@@ -2,17 +2,17 @@
 #!/usr/bin/env python3
 """Corruption watch collector.
 
-Reads RSS/Atom feeds listed in feeds.json, keeps items that look corruption-related,
-tags type, stage and place with plain rules (no AI needed for the first version),
-and writes data/live-events.json for the map page plus data/review.json for items
-a person should check.
+Reads RSS/Atom feeds listed in feeds.json, screens corruption-related reports,
+tags type, stage and place, and writes live-events.json for the map and
+review.json for items requiring human verification.
 
-Only headline, link, date and the feed's own short summary are read. Nothing else
-is fetched from the outlet.
+Only headline, link, date and the feed's short summary are read.
 
-Usage:  python3 collect.py
-        python3 collect.py --file x.xml
+Usage:
+    python3 collect.py
+    python3 collect.py --file x.xml
 """
+
 import json
 import os
 import re
@@ -29,46 +29,65 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
-UA = "CorruptionWatchPrototype/0.2"
+UA = "CorruptionWatchPrototype/0.3"
 KEEP_DAYS = 400
+FILTER_VERSION = 2
 
 # ---- relevance rules ---------------------------------------------------------
 
-# Strong indicators: qualifying headlines/descriptions can be published.
+# Stronger indicators: automatically included on the map.
+# Broadened to capture more corruption-related reporting.
 RELEVANT = re.compile(
     r"\b("
     r"corrupt\w*|graft|malversation|plunder|"
     r"kickback\w*|brib\w*|extortion|embezzl\w*|"
     r"misappropriat\w*|"
-    r"bid[- ]rigging|bid[- ]fixing|"
-    r"overpric\w+|ghost (?:project|flood|road|bridge|school|employee)\w*|"
+    r"bid[- ]rigging|bid[- ]fixing|bid manipulation|"
+    r"overpric\w+|overpricing|"
+    r"ghost (?:project|flood|road|bridge|school|employee)\w*|"
     r"unexplained wealth|ill[- ]gotten wealth|"
     r"pork[- ]barrel scam|pork barrel scam|"
     r"unliquidated funds|misuse of (?:funds|public funds)|"
-    r"diversion of (?:public )?funds|"
-    r"falsif\w+|"
+    r"diversion of (?:public )?funds|falsif\w+|"
     r"illegal disbursement|"
-    r"commission on audit (?:flags|finds|uncovers|reports|questions)|"
-    r"\bCOA\b.{0,70}\b(?:flags|finds|uncovers|questions|irregularit\w+|anomal\w+)\b|"
-    r"\b(?:flags|finds|uncovers|questions)\b.{0,70}\bCOA\b|"
-    r"ombudsman.{0,70}\b(?:charges?|files?|probes?|investigat\w*|indicts?)\b|"
-    r"sandiganbayan.{0,70}\b(?:charges?|convicts?|acquits?|indicts?)\b|"
-    r"procurement.{0,70}\b(?:anomal\w+|irregularit\w+|overpric\w+|scam)\b|"
-    r"bidding.{0,70}\b(?:anomal\w+|irregularit\w+|rigged|manipulat\w*)\b|"
-    r"flood[- ]control.{0,70}\b(?:scam|anomal\w+|ghost|overpric\w+|irregularit\w+)\b"
+    r"anomal\w+|irregularit\w+|"
+    r"questionable spending|questionable transactions|"
+    r"disallowed expenditure|notice of disallowance|"
+    r"audit finding|audit findings|"
+    r"commission on audit|"
+    r"\bCOA\b|ombudsman|sandiganbayan|"
+    r"procurement scam|procurement irregularit\w*|"
+    r"contract irregularit\w*|"
+    r"flood[- ]control scam|flood[- ]control anomal\w*|"
+    r"ghost delivery|ghost payroll|"
+    r"public funds misuse|misuse of public funds|"
+    r"conflict of interest|"
+    r"illegal collection|unlawful collection"
     r")\b",
     re.I
 )
 
-# Weaker indicators: send to review instead of automatically publishing.
+# Broader indicators: send these to human review.
+# These are not automatically treated as corruption.
 REVIEW_CANDIDATE = re.compile(
     r"\b("
     r"COA|commission on audit|ombudsman|sandiganbayan|"
-    r"audit finding|audit report|procurement|bidding|"
-    r"contractor|government contract|public funds|"
-    r"flood control|PhilGEPS|pork barrel|"
-    r"irregularit\w*|anomal\w*|overpric\w*|"
-    r"unliquidated|substandard|ghost project"
+    r"audit|procurement|bidding|contractor|government contract|"
+    r"public funds|government funds|national budget|"
+    r"flood control|infrastructure project|public works|"
+    r"department of public works|DPWH|"
+    r"PhilGEPS|pork barrel|"
+    r"unliquidated|substandard|ghost project|"
+    r"overpricing|irregularity|anomaly|"
+    r"government official|public official|"
+    r"misuse|mismanagement|questionable spending|"
+    r"disallowed expenditure|notice of disallowance|"
+    r"bid manipulation|project cost|"
+    r"contract award|government spending|"
+    r"government project|public infrastructure|"
+    r"budget allocation|project implementation|"
+    r"fund utilization|public expenditure|"
+    r"government transaction"
     r")\b",
     re.I
 )
@@ -76,13 +95,18 @@ REVIEW_CANDIDATE = re.compile(
 CATS = [
     ("Bribery or extortion",
      r"brib\w+|extortion|kotong|payola|kickback"),
+
     ("Audit finding",
-     r"commission on audit|\bCOA\b|unliquidated|audit finding"),
+     r"commission on audit|\bCOA\b|unliquidated|"
+     r"audit finding|audit report|disallowed expenditure"),
+
     ("Ghost or substandard project",
      r"ghost|substandard|incomplete project|non-?existent project"),
+
     ("Procurement irregularity",
-     r"over-?pric\w+|procurement.{0,70}(?:anomal|irregular)|"
-     r"bidding.{0,70}(?:anomal|irregular|rigged)|bid[- ]rigging"),
+     r"over-?pric\w+|procurement|bidding|bid[- ]rigging|"
+     r"contract irregularit\w+|contract anomaly"),
+
     ("Graft or malversation",
      r"graft|malversation|plunder|kickback|misuse of|"
      r"corrupt\w*|anomal\w+|irregularit\w+|embezzl\w*"),
@@ -92,10 +116,12 @@ STAGES = [
     ("Resolved",
      r"\bconvict\w+|\bacquit\w+|\bdismiss\w+ (?:the )?"
      r"(?:case|charges?)|\bcleared\b|\bexonerat\w+"),
+
     ("Charged in court",
      r"\bcharged\b|\bindict\w+|\barraign\w+|sandiganbayan|"
      r"\bfiles? (?:graft|plunder|malversation) (?:charges?|case)|"
      r"\bwarrant\b"),
+
     ("Complaint filed",
      r"complaint|\bfiled (?:a )?case|\bpetition\b|"
      r"\bombudsman\b|\binvestigat\w*|\bprobe\b"),
@@ -169,7 +195,7 @@ def build_gazetteer(places):
 
 
 def find_place(text, gaz, rx, places):
-    """Return (r,p,c,confidence). c or p may be None."""
+    """Return (r,p,c,confidence)."""
 
     t = " " + norm(text) + " "
     hits = []
@@ -248,12 +274,10 @@ def fetch(url):
 
 
 def local_name(tag):
-    """Remove an XML namespace from a tag name."""
     return tag.rsplit("}", 1)[-1].lower()
 
 
 def child_text(element, names):
-    """Get text from an RSS or Atom child element."""
     for child in element:
         if local_name(child.tag) in names:
             return "".join(child.itertext()).strip()
@@ -361,10 +385,6 @@ def tokens(s):
     }
 
 
-def article_key(url):
-    return hashlib.sha1(url.encode()).hexdigest()
-
-
 def main():
     places = json.load(open(HERE / "data/places.json"))
     gaz, rx = build_gazetteer(places)
@@ -380,31 +400,36 @@ def main():
     old = (
         json.load(open(out_path))
         if out_path.exists()
-        else {"events": [], "coverage": {}, "scanned": []}
+        else {"events": [], "coverage": {}}
     )
 
-    events = list(old.get("events", []))
+    # Recheck old events using the new relevance rules.
+    # This removes old false positives that no longer qualify.
+    events = [
+        e for e in old.get("events", [])
+        if RELEVANT.search(e.get("t", ""))
+    ]
+
     review = []
     coverage = dict(old.get("coverage", {}))
 
-    # Preserve previous scanned URLs to avoid repeatedly counting
-    # the same RSS entries in the coverage totals.
-    scanned = set(old.get("scanned", []))
+    # One-time reprocessing:
+    # Older collector versions may have skipped articles under
+    # stricter rules. Reprocess their saved RSS URLs once.
+    previous_scanned = set(old.get("scanned", []))
 
-    # Also migrate URLs from existing events.
-    seen = set(scanned)
+    if old.get("filter_version", 0) >= FILTER_VERSION:
+        seen = set(previous_scanned)
+    else:
+        seen = set()
 
-    for e in events:
-        if e.get("url"):
-            seen.add(e["url"])
-
-        for u in e.get("urls", []):
-            seen.add(u)
+    scanned = set(seen)
 
     sources = []
 
     if "--file" in sys.argv:
         file_index = sys.argv.index("--file") + 1
+
         sources.append((
             "Test feed",
             "National outlet",
@@ -441,11 +466,7 @@ def main():
 
             url = it["url"]
 
-            if not url:
-                continue
-
-            # Skip articles already scanned in previous runs.
-            if url in seen:
+            if not url or url in seen:
                 continue
 
             seen.add(url)
@@ -453,20 +474,19 @@ def main():
 
             text = it["title"] + ". " + it["desc"]
 
-            # Count newly scanned articles with a recognized location.
             r, p, c, conf = find_place(
                 text, gaz, rx, places
             )
 
             key = c or p
 
-            if key:
+            # Previously scanned articles are re-evaluated but
+            # are not counted again in the coverage totals.
+            if key and url not in previous_scanned:
                 coverage[key] = coverage.get(key, 0) + 1
 
-            # Strong indicators qualify for the map.
             is_relevant = bool(RELEVANT.search(text))
 
-            # Weaker indicators are sent to human review.
             if not is_relevant:
                 if REVIEW_CANDIDATE.search(text):
                     review.append({
@@ -474,6 +494,7 @@ def main():
                         "url": url,
                         "d": it["date"],
                         "outlet": outlet,
+                        "tier": tier,
                         "why": "potentially relevant; manual screening required"
                     })
 
@@ -503,7 +524,6 @@ def main():
                 conf=conf
             )
 
-            # Articles without a usable location go to review.
             if not p:
                 review.append(
                     dict(rec, why="no place found")
@@ -516,7 +536,7 @@ def main():
                 )
 
             # Merge likely duplicates:
-            # same province/city, within 3 days, similar headlines.
+            # same place, within 3 days, similar headline.
             merged = False
 
             for e in events:
@@ -540,7 +560,7 @@ def main():
                     continue
 
                 if same_place and close_date:
-                    a = tokens(e["t"])
+                    a = tokens(e.get("t", ""))
                     b = tokens(rec["t"])
 
                     similarity = (
@@ -562,7 +582,10 @@ def main():
                         break
 
             if not merged:
-                rec["id"] = article_key(url)[:10]
+                rec["id"] = hashlib.sha1(
+                    url.encode()
+                ).hexdigest()[:10]
+
                 events.append(rec)
 
     # Retain events within the configured history window.
@@ -580,42 +603,21 @@ def main():
         reverse=True
     )
 
-    # Keep the scanned URL ledger bounded by the same retention window.
-    # Store URL and date pairs so old entries can be discarded.
-    scanned_records = old.get("scanned_records", [])
+    # Keep a bounded URL history.
+    scanned_list = sorted(scanned)
 
-    scanned_dates = {
-        item["url"]: item["date"]
-        for item in scanned_records
-        if isinstance(item, dict)
-        and item.get("url")
-        and item.get("date")
-    }
+    if len(scanned_list) > 10000:
+        scanned_list = scanned_list[-10000:]
 
-    for e in events:
-        for u in e.get("urls", []):
-            scanned_dates.setdefault(u, e.get("d", cut))
-
-    # Newly scanned articles are tracked with today's collection date.
-    # This prevents repeat counting even if they were not relevant.
     today = datetime.date.today().isoformat()
-
-    for u in scanned:
-        scanned_dates.setdefault(u, today)
-
-    scanned_records = [
-        {"url": u, "date": d}
-        for u, d in scanned_dates.items()
-        if d >= cut
-    ]
 
     output = dict(
         asof=today,
         sample=False,
         events=events,
         coverage=coverage,
-        scanned=[item["url"] for item in scanned_records],
-        scanned_records=scanned_records
+        scanned=scanned_list,
+        filter_version=FILTER_VERSION
     )
 
     with open(out_path, "w") as f:
@@ -627,7 +629,7 @@ def main():
     print(
         f"events: {len(events)}  "
         f"to review: {len(review)}  "
-        f"unique scanned URLs: {len(scanned_records)}"
+        f"unique scanned URLs: {len(scanned_list)}"
     )
 
 
