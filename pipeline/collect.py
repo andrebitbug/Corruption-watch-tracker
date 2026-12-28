@@ -2,15 +2,15 @@
 #!/usr/bin/env python3
 """Corruption Watch Collector.
 
-Collects corruption-related Philippine news reports from RSS/Atom feeds
-and optional historical archive feeds.
+Collects corruption-related Philippine news reports from RSS/Atom feeds,
+optional historical RSS/Atom feeds, and local XML archive files.
 
 Outputs:
     site/data/live-events.json
     pipeline/data/review.json
 
 Historical coverage:
-    January 1, 2024 onward (configurable below).
+    January 1, 2024 onward.
 
 Usage:
     python3 collect.py
@@ -24,7 +24,6 @@ import datetime
 import hashlib
 import html
 import json
-import os
 import re
 import sys
 import time
@@ -37,10 +36,11 @@ from pathlib import Path
 
 
 HERE = Path(__file__).parent
-UA = "CorruptionWatchPrototype/0.5"
+UA = "CorruptionWatchPrototype/0.6"
 
 HISTORY_START = datetime.date(2024, 1, 1)
-FILTER_VERSION = 4
+FILTER_VERSION = 5
+MAX_STORED_URLS = 20000
 
 
 # ---------------------------------------------------------------------
@@ -163,7 +163,7 @@ STAGES = [
      r"\bwarrant\b"),
 
     ("Complaint filed",
-     r"complaint|\bfiled (?:a )?case|\bpetition\b|"
+     r"\bcomplaint\b|\bfiled (?:a )?case|\bpetition\b|"
      r"\binvestigat\w*|\bprobe\b"),
 ]
 
@@ -176,113 +176,62 @@ STOP_NAMES = {
 
 
 # ---------------------------------------------------------------------
-# NORMALIZATION AND LOCATION MATCHING
+# GENERAL HELPERS
 # ---------------------------------------------------------------------
 
-def norm(s):
-    s = unicodedata.normalize("NFKD", s).encode(
-        "ascii", "ignore"
-    ).decode().lower()
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return json.load(file)
+    except (OSError, json.JSONDecodeError):
+        return default
 
-    s = re.sub(r"\bcity of ([a-z0-9 ]+)", r"\1 city", s)
 
-    s = re.sub(
+def save_json(path, data, pretty=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(
+            data,
+            file,
+            indent=1 if pretty else None,
+            separators=None if pretty else (",", ":"),
+            ensure_ascii=False
+        )
+
+
+def event_id(url):
+    return hashlib.sha1(url.encode()).hexdigest()[:10]
+
+
+def norm(value):
+    value = unicodedata.normalize(
+        "NFKD", value or ""
+    ).encode("ascii", "ignore").decode().lower()
+
+    value = re.sub(
+        r"\bcity of ([a-z0-9 ]+)",
+        r"\1 city",
+        value
+    )
+
+    value = re.sub(
         r"\b(sta|sto)\.?(?=\s)",
-        lambda m: "santa" if m.group(1) == "sta" else "santo",
-        s
-    )
-
-    s = re.sub(r"[^a-z0-9 ]+", " ", s)
-    return re.sub(r"\s+", " ", s).strip()
-
-
-def build_gazetteer(places):
-    gaz = {}
-
-    for c, v in places["cities"].items():
-        full = norm(v["n"])
-        bare = re.sub(r" city$", "", full)
-
-        gaz.setdefault(full, []).append(
-            ("c", c, v["p"], v["r"])
-        )
-
-        if bare != full:
-            gaz.setdefault(bare, []).append(
-                ("c", c, v["p"], v["r"])
-            )
-
-    for p, v in places["provs"].items():
-        gaz.setdefault(norm(v["n"]), []).append(
-            ("p", None, p, v["r"])
-        )
-
-    names = sorted(
-        (
-            n for n in gaz
-            if len(n) >= 4 and n not in STOP_NAMES
+        lambda match: (
+            "santa" if match.group(1) == "sta" else "santo"
         ),
-        key=len,
-        reverse=True
+        value
     )
 
-    rx = re.compile(
-        r"(?<![a-z0-9])(" +
-        "|".join(re.escape(n) for n in names) +
-        r")(?![a-z0-9])"
-    )
+    value = re.sub(r"[^a-z0-9 ]+", " ", value)
 
-    return gaz, rx
+    return re.sub(r"\s+", " ", value).strip()
 
 
-def find_place(text, gaz, rx):
-    """Return (region, province, city, confidence)."""
-
-    t = " " + norm(text) + " "
-    hits = list(dict.fromkeys(
-        m.group(1) for m in rx.finditer(t)
-    ))
-
-    hits = [
-        h for h in hits
-        if not any(h != other and h in other for other in hits)
-    ]
-
-    provs_mentioned = {
-        p
-        for h in hits
-        for (level, city, p, region) in gaz[h]
-        if level == "p"
-    }
-
-    for h in hits:
-        candidates = [x for x in gaz[h] if x[0] == "c"]
-
-        if len(candidates) == 1:
-            x = candidates[0]
-            confidence = "high" if len(gaz[h]) == 1 else "medium"
-            return x[3], x[2], x[1], confidence
-
-        if len(candidates) > 1:
-            narrowed = [
-                x for x in candidates
-                if x[2] in provs_mentioned
-            ]
-
-            if len(narrowed) == 1:
-                x = narrowed[0]
-                return x[3], x[2], x[1], "medium"
-
-    for h in hits:
-        province_candidates = [
-            x for x in gaz[h] if x[0] == "p"
-        ]
-
-        if len(province_candidates) == 1:
-            x = province_candidates[0]
-            return x[3], x[2], None, "medium"
-
-    return None, None, None, "none"
+def clean_text(value):
+    value = html.unescape(value or "")
+    value = re.sub(r"<[^>]+>", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def first(rules, text, default):
@@ -293,46 +242,117 @@ def first(rules, text, default):
 
 
 # ---------------------------------------------------------------------
-# FILE AND FEED HANDLING
+# LOCATION MATCHING
 # ---------------------------------------------------------------------
 
-def load_json(path, default):
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, json.JSONDecodeError):
-        return default
+def build_gazetteer(places):
+    gaz = {}
 
+    for city_code, value in places["cities"].items():
+        full = norm(value["n"])
+        bare = re.sub(r" city$", "", full)
 
-def fetch(url):
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": UA,
-            "Accept": (
-                "application/rss+xml, application/atom+xml, "
-                "application/xml, text/xml"
+        gaz.setdefault(full, []).append(
+            ("c", city_code, value["p"], value["r"])
+        )
+
+        if bare != full:
+            gaz.setdefault(bare, []).append(
+                ("c", city_code, value["p"], value["r"])
             )
-        }
+
+    for province_code, value in places["provs"].items():
+        gaz.setdefault(norm(value["n"]), []).append(
+            ("p", None, province_code, value["r"])
+        )
+
+    names = sorted(
+        (
+            name for name in gaz
+            if len(name) >= 4 and name not in STOP_NAMES
+        ),
+        key=len,
+        reverse=True
     )
 
-    with urllib.request.urlopen(req, timeout=30) as response:
-        return response.read()
+    if not names:
+        raise RuntimeError("No geographic names found in places.json")
+
+    rx = re.compile(
+        r"(?<![a-z0-9])("
+        + "|".join(re.escape(name) for name in names)
+        + r")(?![a-z0-9])"
+    )
+
+    return gaz, rx
 
 
-def local_name(tag):
-    return tag.rsplit("}", 1)[-1].lower()
+def find_place(text, gaz, rx):
+    """Return region, province, city, and confidence."""
+
+    normalized = " " + norm(text) + " "
+
+    hits = list(dict.fromkeys(
+        match.group(1) for match in rx.finditer(normalized)
+    ))
+
+    hits = [
+        name for name in hits
+        if not any(
+            name != other and name in other
+            for other in hits
+        )
+    ]
+
+    provinces_mentioned = {
+        province
+        for name in hits
+        for level, city, province, region in gaz[name]
+        if level == "p"
+    }
+
+    for name in hits:
+        candidates = [
+            item for item in gaz[name]
+            if item[0] == "c"
+        ]
+
+        if len(candidates) == 1:
+            item = candidates[0]
+            confidence = (
+                "high" if len(gaz[name]) == 1 else "medium"
+            )
+            return item[3], item[2], item[1], confidence
+
+        if len(candidates) > 1:
+            narrowed = [
+                item for item in candidates
+                if item[2] in provinces_mentioned
+            ]
+
+            if len(narrowed) == 1:
+                item = narrowed[0]
+                return item[3], item[2], item[1], "medium"
+
+    for name in hits:
+        candidates = [
+            item for item in gaz[name]
+            if item[0] == "p"
+        ]
+
+        if len(candidates) == 1:
+            item = candidates[0]
+            return item[3], item[2], None, "medium"
+
+    return None, None, None, "none"
 
 
-def child_text(element, names):
-    for child in element:
-        if local_name(child.tag) in names:
-            return "".join(child.itertext()).strip()
-    return ""
-
+# ---------------------------------------------------------------------
+# DATE HANDLING
+# ---------------------------------------------------------------------
 
 def parse_date(value):
-    """Return an ISO date, or None if no valid date is available."""
+    """Return an ISO publication date, or None if invalid."""
 
     if not value:
         return None
@@ -352,7 +372,7 @@ def parse_date(value):
 
     try:
         dt = datetime.datetime.fromisoformat(
-            value.replace("Z", "+00:00")
+            value.strip().replace("Z", "+00:00")
         )
 
         if dt.tzinfo is None:
@@ -366,14 +386,50 @@ def parse_date(value):
         return None
 
 
-def clean_text(value):
-    value = html.unescape(value or "")
-    value = re.sub(r"<[^>]+>", " ", value)
-    return re.sub(r"\s+", " ", value).strip()
+def valid_history_date(value):
+    if not value:
+        return False
+
+    try:
+        date_value = datetime.date.fromisoformat(value)
+        return HISTORY_START <= date_value <= datetime.date.today()
+    except (ValueError, TypeError):
+        return False
+
+
+# ---------------------------------------------------------------------
+# RSS / ATOM FEED HANDLING
+# ---------------------------------------------------------------------
+
+def fetch(url):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": UA,
+            "Accept": (
+                "application/rss+xml, application/atom+xml, "
+                "application/xml, text/xml"
+            )
+        }
+    )
+
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
+def local_name(tag):
+    return tag.rsplit("}", 1)[-1].lower()
+
+
+def child_text(element, names):
+    for child in element:
+        if local_name(child.tag) in names:
+            return "".join(child.itertext()).strip()
+    return ""
 
 
 def parse(xml_bytes):
-    """Parse RSS or Atom entries."""
+    """Parse RSS or Atom records."""
 
     root = ET.fromstring(xml_bytes)
 
@@ -387,11 +443,15 @@ def parse(xml_bytes):
 
         if tag == "item":
             url = child_text(item, {"link"})
+
             date_value = child_text(
-                item, {"pubdate", "date", "published"}
+                item,
+                {"pubdate", "date", "published", "updated"}
             )
+
             desc = child_text(
-                item, {"description", "encoded", "summary"}
+                item,
+                {"description", "encoded", "summary"}
             )
 
         else:
@@ -410,53 +470,50 @@ def parse(xml_bytes):
                         url = href
 
             date_value = child_text(
-                item, {"published", "updated"}
+                item,
+                {"published", "updated"}
             )
 
             desc = child_text(
-                item, {"summary", "content"}
+                item,
+                {"summary", "content"}
             )
-
-        desc = clean_text(desc)[:1000]
 
         if title and url:
             yield {
                 "title": title,
-                "desc": desc,
+                "desc": clean_text(desc)[:1000],
                 "url": url.strip(),
                 "date": parse_date(date_value)
             }
 
 
 # ---------------------------------------------------------------------
-# DEDUPLICATION
+# DUPLICATE HANDLING
 # ---------------------------------------------------------------------
 
-def tokens(s):
+def tokens(value):
     return {
-        word for word in re.findall(r"[a-z0-9]+", s.lower())
+        word
+        for word in re.findall(r"[a-z0-9]+", (value or "").lower())
         if len(word) > 3
     }
 
 
-def event_id(url):
-    return hashlib.sha1(url.encode()).hexdigest()[:10]
-
-
-def merge_duplicate(events, rec):
-    """Merge only strong headline matches for the same mapped location."""
+def merge_duplicate(events, record):
+    """Merge strong headline matches at the same place and date."""
 
     for existing in events:
         if (
-            existing.get("p") != rec.get("p")
-            or existing.get("c") != rec.get("c")
+            existing.get("p") != record.get("p")
+            or existing.get("c") != record.get("c")
         ):
             continue
 
         try:
             days = abs((
                 datetime.date.fromisoformat(existing["d"])
-                - datetime.date.fromisoformat(rec["d"])
+                - datetime.date.fromisoformat(record["d"])
             ).days)
         except (ValueError, KeyError, TypeError):
             continue
@@ -464,12 +521,13 @@ def merge_duplicate(events, rec):
         if days > 1:
             continue
 
-        a = tokens(existing.get("t", ""))
-        b = tokens(rec.get("t", ""))
+        old_tokens = tokens(existing.get("t", ""))
+        new_tokens = tokens(record.get("t", ""))
 
         similarity = (
-            len(a & b) / len(a | b)
-            if a and b else 0
+            len(old_tokens & new_tokens)
+            / len(old_tokens | new_tokens)
+            if old_tokens and new_tokens else 0
         )
 
         if similarity < 0.75:
@@ -480,10 +538,12 @@ def merge_duplicate(events, rec):
             [existing["url"]] if existing.get("url") else []
         )
 
-        if rec["url"] not in urls:
-            urls.append(rec["url"])
+        # Do not count the same URL twice.
+        if record["url"] not in urls:
+            urls.append(record["url"])
 
         existing["src"] = len(urls)
+
         return True
 
     return False
@@ -523,9 +583,12 @@ def process_item(
 
     text = title + ". " + desc
 
-    # Missing dates must never be silently replaced with today's date.
+    is_relevant = bool(RELEVANT.search(text))
+    is_review_candidate = bool(REVIEW_CANDIDATE.search(text))
+
+    # Never invent a publication date.
     if not date_value:
-        if REVIEW_CANDIDATE.search(text) or RELEVANT.search(text):
+        if is_relevant or is_review_candidate:
             review_by_url[url] = make_review(
                 item,
                 outlet,
@@ -534,39 +597,45 @@ def process_item(
             )
         return
 
-    try:
-        publication_date = datetime.date.fromisoformat(date_value)
-    except ValueError:
+    if not valid_history_date(date_value):
         return
 
-    if publication_date < HISTORY_START:
-        return
+    # Location is matched using the available headline and summary.
+    region, province, city, confidence = find_place(
+        text, gaz, rx
+    )
 
-    r, p, c, conf = find_place(text, gaz, rx)
+    # Coverage counts articles with a mapped location,
+    # including articles that are not corruption-related.
+    location_key = city or province
 
-    key = c or p
-
-    if key and url not in previous_scanned:
-        coverage[key] = coverage.get(key, 0) + 1
-
-    is_relevant = bool(RELEVANT.search(text))
+    if (
+        location_key
+        and url not in previous_scanned
+    ):
+        coverage[location_key] = (
+            coverage.get(location_key, 0) + 1
+        )
 
     if not is_relevant:
-        if REVIEW_CANDIDATE.search(text):
+        if is_review_candidate:
             review_by_url[url] = make_review(
                 item,
                 outlet,
                 tier,
                 "potentially relevant; manual screening required"
             )
+        else:
+            review_by_url.pop(url, None)
+
         return
 
-    rec = {
+    record = {
         "id": event_id(url),
         "d": date_value,
-        "r": r,
-        "p": p,
-        "c": c,
+        "r": region,
+        "p": province,
+        "c": city,
         "cat": first(
             CATS,
             text,
@@ -584,27 +653,51 @@ def process_item(
         "url": url,
         "urls": [url],
         "src": 1,
-        "conf": conf
+        "conf": confidence
     }
 
-    # A strong match without a province is not ready for the map.
-    if not p:
+    if not province:
         review_by_url[url] = dict(
-            rec,
+            record,
             why="no reliable Philippine location found"
         )
         return
 
-    if conf == "medium":
+    if confidence == "medium":
         review_by_url[url] = dict(
-            rec,
+            record,
             why="location needs manual verification"
         )
     else:
         review_by_url.pop(url, None)
 
-    if not merge_duplicate(events, rec):
-        events.append(rec)
+    if not merge_duplicate(events, record):
+        events.append(record)
+
+
+# ---------------------------------------------------------------------
+# FEED CONFIGURATION
+# ---------------------------------------------------------------------
+
+def get_feed_urls(feed, include_history):
+    urls = []
+
+    if feed.get("url"):
+        urls.append(feed["url"])
+
+    if include_history:
+        history_urls = feed.get("history_url", [])
+
+        if isinstance(history_urls, str):
+            history_urls = [history_urls]
+
+        if isinstance(history_urls, list):
+            urls.extend(
+                url for url in history_urls
+                if isinstance(url, str) and url.strip()
+            )
+
+    return list(dict.fromkeys(urls))
 
 
 # ---------------------------------------------------------------------
@@ -613,41 +706,48 @@ def process_item(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Collect corruption-related news reports."
+        description="Collect corruption-related Philippine news reports."
     )
 
     parser.add_argument(
         "--file",
         action="append",
         default=[],
-        help="Import an RSS/Atom XML file. Can be used multiple times."
+        help="Import an RSS/Atom XML file. May be repeated."
     )
 
     parser.add_argument(
         "--history",
         action="store_true",
-        help="Also collect feeds with a history_url in feeds.json."
+        help="Also collect history_url entries configured in feeds.json."
     )
 
     args = parser.parse_args()
 
-    places = load_json(HERE / "data/places.json", None)
+    places = load_json(
+        HERE / "data/places.json",
+        None
+    )
 
     if not places:
-        raise RuntimeError("Could not load data/places.json")
+        raise RuntimeError(
+            "Could not load pipeline/data/places.json"
+        )
 
     gaz, rx = build_gazetteer(places)
 
-    out_path = Path(
-        os.environ.get("LIVE_OUT_DIR", HERE / "data")
-    ) / "live-events.json"
+    output_directory = Path(
+        os.environ.get(
+            "LIVE_OUT_DIR",
+            HERE / "data"
+        )
+    )
 
+    output_path = output_directory / "live-events.json"
     review_path = HERE / "data/review.json"
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
     old = load_json(
-        out_path,
+        output_path,
         {
             "events": [],
             "coverage": {},
@@ -657,39 +757,43 @@ def main():
 
     old_review = load_json(review_path, [])
 
-    # Retain existing valid events within the historical window.
+    # Preserve existing events within the selected history period.
     events = []
 
     for event in old.get("events", []):
-        try:
-            d = datetime.date.fromisoformat(event.get("d", ""))
-        except (ValueError, TypeError):
-            continue
-
-        if d >= HISTORY_START:
+        if valid_history_date(event.get("d")):
             events.append(event)
 
+    # Index existing review records by URL.
     review_by_url = {
-        item.get("url"): item
+        item["url"]: item
         for item in old_review
-        if item.get("url")
+        if isinstance(item, dict) and item.get("url")
     }
 
     coverage = dict(old.get("coverage", {}))
+
     previous_scanned = set(old.get("scanned", []))
     scanned = set(previous_scanned)
 
-    feeds = load_json(HERE / "feeds.json", [])
+    feeds = load_json(
+        HERE / "feeds.json",
+        []
+    )
+
     sources = []
 
-    # Local XML files can be imported independently of RSS feeds.
+    # -------------------------------------------------------------
+    # LOCAL XML FILES
+    # -------------------------------------------------------------
+
     for filename in args.file:
         path = Path(filename)
 
         if not path.is_absolute():
             path = Path.cwd() / path
 
-        if not path.exists():
+        if not path.is_file():
             print(
                 "file failed:",
                 str(path),
@@ -700,10 +804,11 @@ def main():
 
         try:
             sources.append((
-                path.name,
+                path.stem,
                 "National outlet",
                 path.read_bytes()
             ))
+
             print("file loaded:", path.name)
 
         except OSError as error:
@@ -714,26 +819,35 @@ def main():
                 file=sys.stderr
             )
 
-    # If no local files were supplied, collect configured feeds.
+    # -------------------------------------------------------------
+    # ONLINE RSS / ATOM FEEDS
+    # -------------------------------------------------------------
+
+    # When local files are supplied, only those files are imported.
+    # Without local files, configured online feeds are collected.
     if not args.file:
         for feed in feeds:
-            urls = [feed.get("url")]
+            outlet = feed.get("name", "Unknown outlet")
+            tier = feed.get("tier", "National outlet")
 
-            if args.history and feed.get("history_url"):
-                urls.append(feed["history_url"])
+            urls = get_feed_urls(
+                feed,
+                include_history=args.history
+            )
 
             for feed_url in urls:
-                if not feed_url:
-                    continue
-
                 try:
                     xml = fetch(feed_url)
 
-                    print("feed ok:", feed["name"])
+                    print(
+                        "feed ok:",
+                        outlet,
+                        "(history)" if feed_url != feed.get("url") else ""
+                    )
 
                     sources.append((
-                        feed["name"],
-                        feed.get("tier", "National outlet"),
+                        outlet,
+                        tier,
                         xml
                     ))
 
@@ -742,10 +856,15 @@ def main():
                 except Exception as error:
                     print(
                         "feed failed:",
-                        feed["name"],
+                        outlet,
+                        feed_url,
                         str(error),
                         file=sys.stderr
                     )
+
+    # -------------------------------------------------------------
+    # PROCESS ARTICLES
+    # -------------------------------------------------------------
 
     new_urls = set()
 
@@ -780,33 +899,43 @@ def main():
                 file=sys.stderr
             )
 
-    # Keep only records within the selected historical period.
-    events = [
-        event for event in events
-        if event.get("d", "") >= HISTORY_START.isoformat()
-    ]
+    # -------------------------------------------------------------
+    # FINALIZE EVENTS
+    # -------------------------------------------------------------
+
+    # Remove duplicate event IDs if the same article was already present.
+    unique_events = {}
+
+    for event in events:
+        url = event.get("url", "")
+
+        if not url:
+            continue
+
+        unique_events[url] = event
+
+    events = list(unique_events.values())
 
     events.sort(
         key=lambda event: event.get("d", ""),
         reverse=True
     )
 
+    # -------------------------------------------------------------
+    # FINALIZE REVIEW QUEUE
+    # -------------------------------------------------------------
+
     review = []
 
     for item in review_by_url.values():
         date_value = item.get("d")
 
+        # Keep undated records for manual investigation.
         if not date_value:
             review.append(item)
             continue
 
-        try:
-            d = datetime.date.fromisoformat(date_value)
-        except ValueError:
-            review.append(item)
-            continue
-
-        if d >= HISTORY_START:
+        if valid_history_date(date_value):
             review.append(item)
 
     review.sort(
@@ -814,14 +943,24 @@ def main():
         reverse=True
     )
 
-    # Keep the stored URL history bounded.
+    # -------------------------------------------------------------
+    # SAVE URL HISTORY
+    # -------------------------------------------------------------
+
     scanned_list = sorted(scanned)
 
-    if len(scanned_list) > 20000:
-        scanned_list = scanned_list[-20000:]
+    if len(scanned_list) > MAX_STORED_URLS:
+        # Keep a bounded, deterministic URL history.
+        scanned_list = scanned_list[-MAX_STORED_URLS:]
+
+    # -------------------------------------------------------------
+    # WRITE OUTPUTS
+    # -------------------------------------------------------------
+
+    today = datetime.date.today().isoformat()
 
     output = {
-        "asof": datetime.date.today().isoformat(),
+        "asof": today,
         "sample": False,
         "events": events,
         "coverage": coverage,
@@ -830,21 +969,8 @@ def main():
         "history_start": HISTORY_START.isoformat()
     }
 
-    with open(out_path, "w", encoding="utf-8") as file:
-        json.dump(
-            output,
-            file,
-            separators=(",", ":"),
-            ensure_ascii=False
-        )
-
-    with open(review_path, "w", encoding="utf-8") as file:
-        json.dump(
-            review,
-            file,
-            indent=1,
-            ensure_ascii=False
-        )
+    save_json(output_path, output)
+    save_json(review_path, review, pretty=True)
 
     print()
     print("Collection complete.")
@@ -853,6 +979,8 @@ def main():
     print("For manual review:", len(review))
     print("New URLs scanned:", len(new_urls))
     print("Total stored URLs:", len(scanned_list))
+    print("Output:", output_path)
+    print("Review:", review_path)
 
 
 if __name__ == "__main__":
