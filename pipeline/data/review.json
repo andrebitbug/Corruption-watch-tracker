@@ -1,1 +1,110 @@
-[]
+[
+  {
+    "d": "2026-12-28",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": "Graft or malversation",
+    "st": "Charged in court",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "'Mamalasin sa 2027?': NBI eyes sedition, terror raps vs vloggers behind PBBM health disinformation",
+    "url": "https://mb.com.ph/article/10950103/philippines/national/mamalasin-sa-2027-nbi-eyes-sedition-terror-raps-vs-vloggers-behind-pbbm-health-disinformation",
+    "urls": [
+      "https://mb.com.ph/article/10950103/philippines/national/mamalasin-sa-2027-nbi-eyes-sedition-terror-raps-vs-vloggers-behind-pbbm-health-disinformation"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-28",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": "Graft or malversation",
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Possible early January signing of 2027 budget a non-issue, Salceda says",
+    "url": "https://mb.com.ph/article/10950089/philippines/national/possible-early-january-signing-of-2027-budget-a-non-issue-salceda-says",
+    "urls": [
+      "https://mb.com.ph/article/10950089/philippines/national/possible-early-january-signing-of-2027-budget-a-non-issue-salceda-says"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-28",
+    "r": "400000000",
+    "p": "401000000",
+    "c": "401011000",
+    "cat": "Graft or malversation",
+    "st": "Complaint filed",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Pork import ban stretches to February as hog groups push back on quotas",
+    "url": "https://mb.com.ph/article/10950092/business/trade-industry/pork-import-ban-stretches-to-february-as-hog-groups-push-back-on-quotas",
+    "urls": [
+      "https://mb.com.ph/article/10950092/business/trade-industry/pork-import-ban-stretches-to-february-as-hog-groups-push-back-on-quotas"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-28",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": "Bribery or extortion",
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "NBI summons Malou Tiquia again to explain P3-billion bribery claims",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1013958/nbi-summons-malou-tiquia-again-to-explain-p3-billion-bribery-claims/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1013958/nbi-summons-malou-tiquia-again-to-explain-p3-billion-bribery-claims/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "no reliable Philippine location found"
+  },
+  {
+    "d": "2026-12-28",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": "Graft or malversation",
+    "st": "Complaint filed",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "NBI ID that can serve as National ID eyed for January 2027 release -- Matibag",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1013959/nbi-id-that-can-serve-as-national-id-eyed-for-january-2027-release-matibag/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1013959/nbi-id-that-can-serve-as-national-id-eyed-for-january-2027-release-matibag/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-28",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": "Graft or malversation",
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "BI nabs South Korean fugitive in P48 million telecom fraud case",
+    "url": "https://globalnation.inquirer.net/354083/bi-nabs-south-korean-fugitive-in-p48-million-telecom-fraud-case",
+    "urls": [
+      "https://globalnation.inquirer.net/354083/bi-nabs-south-korean-fugitive-in-p48-million-telecom-fraud-case"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  }
+]
