@@ -1,3 +1,4 @@
+
 {
   "history_start": "2024-01-01",
   "history_end": "",
@@ -8,35 +9,35 @@
       "tier": "National outlet",
       "url": "https://mb.com.ph/rss/articles",
       "file": "",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "GMA News",
       "tier": "National outlet",
       "url": "https://data.gmanetwork.com/gno/rss/news/feed.xml",
       "file": "",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "Philippine Daily Inquirer",
       "tier": "National outlet",
       "url": "https://newsinfo.inquirer.net/feed",
       "file": "",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "The Philippine STAR",
       "tier": "National outlet",
       "url": "https://www.philstar.com/rss/headlines",
       "file": "",
-      "enabled": false
+      "enabled": true
     },
     {
       "name": "Rappler",
       "tier": "National outlet",
-      "url": "https://www.rappler.com/feed/",
+      "url": "https://www.rappler.com/feed/?rss",
       "file": "",
-      "enabled": false
+      "enabled": true
     }
   ]
 }
