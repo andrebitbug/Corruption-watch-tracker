@@ -2,21 +2,22 @@
 #!/usr/bin/env python3
 """Corruption Watch Collector.
 
-Collects corruption-related Philippine news reports from RSS/Atom feeds,
-optional historical RSS/Atom feeds, and local XML archive files.
+Collects corruption-related Philippine news reports from:
+- Regular RSS/Atom feeds in feeds.json
+- Historical RSS/Atom feeds in feeds.json
+- Historical sources in history-seed.json
+- Local RSS/Atom XML archive files
 
 Outputs:
     site/data/live-events.json
     pipeline/data/review.json
-
-Historical coverage:
-    January 1, 2024 onward.
 
 Usage:
     python3 collect.py
     python3 collect.py --history
     python3 collect.py --file archive.xml
     python3 collect.py --file archive1.xml --file archive2.xml
+    python3 collect.py --history --file archive.xml
 """
 
 import argparse
@@ -24,6 +25,7 @@ import datetime
 import hashlib
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -35,11 +37,13 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 
-HERE = Path(__file__).parent
-UA = "CorruptionWatchPrototype/0.6"
+HERE = Path(__file__).resolve().parent
+UA = "CorruptionWatchPrototype/0.7"
 
 HISTORY_START = datetime.date(2024, 1, 1)
-FILTER_VERSION = 5
+HISTORY_END = None
+
+FILTER_VERSION = 6
 MAX_STORED_URLS = 20000
 
 
@@ -241,6 +245,76 @@ def first(rules, text, default):
     return default
 
 
+def resolve_path(value, base=HERE):
+    path = Path(value)
+
+    if not path.is_absolute():
+        path = base / path
+
+    return path.resolve()
+
+
+# ---------------------------------------------------------------------
+# HISTORY CONFIGURATION
+# ---------------------------------------------------------------------
+
+def configure_history(seed):
+    """Apply date limits from history-seed.json."""
+
+    global HISTORY_START, HISTORY_END
+
+    start_value = seed.get("history_start")
+    end_value = seed.get("history_end")
+
+    if start_value:
+        try:
+            HISTORY_START = datetime.date.fromisoformat(
+                str(start_value)
+            )
+        except ValueError:
+            raise ValueError(
+                "Invalid history_start in history-seed.json. "
+                "Use YYYY-MM-DD."
+            )
+
+    if end_value:
+        try:
+            HISTORY_END = datetime.date.fromisoformat(
+                str(end_value)
+            )
+        except ValueError:
+            raise ValueError(
+                "Invalid history_end in history-seed.json. "
+                "Use YYYY-MM-DD or leave it blank."
+            )
+    else:
+        HISTORY_END = None
+
+    if HISTORY_END and HISTORY_END < HISTORY_START:
+        raise ValueError(
+            "history_end cannot be earlier than history_start."
+        )
+
+
+def valid_history_date(value):
+    if not value:
+        return False
+
+    try:
+        date_value = datetime.date.fromisoformat(value)
+
+        if date_value < HISTORY_START:
+            return False
+
+        if HISTORY_END and date_value > HISTORY_END:
+            return False
+
+        return date_value <= datetime.date.today()
+
+    except (ValueError, TypeError):
+        return False
+
+
 # ---------------------------------------------------------------------
 # LOCATION MATCHING
 # ---------------------------------------------------------------------
@@ -276,7 +350,9 @@ def build_gazetteer(places):
     )
 
     if not names:
-        raise RuntimeError("No geographic names found in places.json")
+        raise RuntimeError(
+            "No geographic names found in places.json"
+        )
 
     rx = re.compile(
         r"(?<![a-z0-9])("
@@ -358,12 +434,14 @@ def parse_date(value):
         return None
 
     try:
-        dt = parsedate_to_datetime(value)
+        parsed = parsedate_to_datetime(value)
 
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(
+                tzinfo=datetime.timezone.utc
+            )
 
-        return dt.astimezone(
+        return parsed.astimezone(
             datetime.timezone(datetime.timedelta(hours=8))
         ).date().isoformat()
 
@@ -371,30 +449,21 @@ def parse_date(value):
         pass
 
     try:
-        dt = datetime.datetime.fromisoformat(
+        parsed = datetime.datetime.fromisoformat(
             value.strip().replace("Z", "+00:00")
         )
 
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(
+                tzinfo=datetime.timezone.utc
+            )
 
-        return dt.astimezone(
+        return parsed.astimezone(
             datetime.timezone(datetime.timedelta(hours=8))
         ).date().isoformat()
 
     except Exception:
         return None
-
-
-def valid_history_date(value):
-    if not value:
-        return False
-
-    try:
-        date_value = datetime.date.fromisoformat(value)
-        return HISTORY_START <= date_value <= datetime.date.today()
-    except (ValueError, TypeError):
-        return False
 
 
 # ---------------------------------------------------------------------
@@ -408,7 +477,7 @@ def fetch(url):
             "User-Agent": UA,
             "Accept": (
                 "application/rss+xml, application/atom+xml, "
-                "application/xml, text/xml"
+                "application/xml, text/xml, */*"
             )
         }
     )
@@ -425,6 +494,7 @@ def child_text(element, names):
     for child in element:
         if local_name(child.tag) in names:
             return "".join(child.itertext()).strip()
+
     return ""
 
 
@@ -439,14 +509,21 @@ def parse(xml_bytes):
         if tag not in ("item", "entry"):
             continue
 
-        title = clean_text(child_text(item, {"title"}))
+        title = clean_text(
+            child_text(item, {"title"})
+        )
 
         if tag == "item":
             url = child_text(item, {"link"})
 
             date_value = child_text(
                 item,
-                {"pubdate", "date", "published", "updated"}
+                {
+                    "pubdate",
+                    "date",
+                    "published",
+                    "updated"
+                }
             )
 
             desc = child_text(
@@ -471,7 +548,7 @@ def parse(xml_bytes):
 
             date_value = child_text(
                 item,
-                {"published", "updated"}
+                {"published", "updated", "date"}
             )
 
             desc = child_text(
@@ -495,7 +572,10 @@ def parse(xml_bytes):
 def tokens(value):
     return {
         word
-        for word in re.findall(r"[a-z0-9]+", (value or "").lower())
+        for word in re.findall(
+            r"[a-z0-9]+",
+            (value or "").lower()
+        )
         if len(word) > 3
     }
 
@@ -538,7 +618,6 @@ def merge_duplicate(events, record):
             [existing["url"]] if existing.get("url") else []
         )
 
-        # Do not count the same URL twice.
         if record["url"] not in urls:
             urls.append(record["url"])
 
@@ -584,7 +663,9 @@ def process_item(
     text = title + ". " + desc
 
     is_relevant = bool(RELEVANT.search(text))
-    is_review_candidate = bool(REVIEW_CANDIDATE.search(text))
+    is_review_candidate = bool(
+        REVIEW_CANDIDATE.search(text)
+    )
 
     # Never invent a publication date.
     if not date_value:
@@ -600,13 +681,10 @@ def process_item(
     if not valid_history_date(date_value):
         return
 
-    # Location is matched using the available headline and summary.
     region, province, city, confidence = find_place(
         text, gaz, rx
     )
 
-    # Coverage counts articles with a mapped location,
-    # including articles that are not corruption-related.
     location_key = city or province
 
     if (
@@ -700,13 +778,53 @@ def get_feed_urls(feed, include_history):
     return list(dict.fromkeys(urls))
 
 
+def load_history_sources(seed_path):
+    """Load enabled sources from history-seed.json."""
+
+    if not seed_path.exists():
+        print(
+            "history-seed.json not found:",
+            seed_path,
+            file=sys.stderr
+        )
+        return []
+
+    seed = load_json(seed_path, None)
+
+    if not isinstance(seed, dict):
+        print(
+            "Invalid history-seed.json. Expected a JSON object.",
+            file=sys.stderr
+        )
+        return []
+
+    configure_history(seed)
+
+    sources = seed.get("sources", [])
+
+    if not isinstance(sources, list):
+        print(
+            'history-seed.json "sources" must be an array.',
+            file=sys.stderr
+        )
+        return []
+
+    return [
+        source for source in sources
+        if isinstance(source, dict)
+        and source.get("enabled") is True
+    ]
+
+
 # ---------------------------------------------------------------------
 # MAIN
 # ---------------------------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Collect corruption-related Philippine news reports."
+        description=(
+            "Collect corruption-related Philippine news reports."
+        )
     )
 
     parser.add_argument(
@@ -719,10 +837,40 @@ def main():
     parser.add_argument(
         "--history",
         action="store_true",
-        help="Also collect history_url entries configured in feeds.json."
+        help=(
+            "Also collect enabled historical sources "
+            "from history-seed.json."
+        )
+    )
+
+    parser.add_argument(
+        "--history-seed",
+        default="history-seed.json",
+        help="Path to history-seed.json."
     )
 
     args = parser.parse_args()
+
+    seed_path = resolve_path(args.history_seed)
+
+    # -------------------------------------------------------------
+    # LOAD HISTORICAL CONFIGURATION
+    # -------------------------------------------------------------
+
+    history_sources = []
+
+    if args.history:
+        history_sources = load_history_sources(seed_path)
+
+        if not history_sources:
+            print(
+                "No enabled historical sources found in "
+                "history-seed.json."
+            )
+
+    # -------------------------------------------------------------
+    # LOAD GEOGRAPHIC DATA
+    # -------------------------------------------------------------
 
     places = load_json(
         HERE / "data/places.json",
@@ -735,6 +883,10 @@ def main():
         )
 
     gaz, rx = build_gazetteer(places)
+
+    # -------------------------------------------------------------
+    # OUTPUT LOCATIONS
+    # -------------------------------------------------------------
 
     output_directory = Path(
         os.environ.get(
@@ -757,14 +909,29 @@ def main():
 
     old_review = load_json(review_path, [])
 
-    # Preserve existing events within the selected history period.
+    if not isinstance(old, dict):
+        old = {
+            "events": [],
+            "coverage": {},
+            "scanned": []
+        }
+
+    if not isinstance(old_review, list):
+        old_review = []
+
+    # -------------------------------------------------------------
+    # PRESERVE EXISTING DATA
+    # -------------------------------------------------------------
+
     events = []
 
     for event in old.get("events", []):
-        if valid_history_date(event.get("d")):
+        if (
+            isinstance(event, dict)
+            and valid_history_date(event.get("d"))
+        ):
             events.append(event)
 
-    # Index existing review records by URL.
     review_by_url = {
         item["url"]: item
         for item in old_review
@@ -780,6 +947,9 @@ def main():
         HERE / "feeds.json",
         []
     )
+
+    if not isinstance(feeds, list):
+        feeds = []
 
     sources = []
 
@@ -820,13 +990,16 @@ def main():
             )
 
     # -------------------------------------------------------------
-    # ONLINE RSS / ATOM FEEDS
+    # REGULAR ONLINE FEEDS
     # -------------------------------------------------------------
 
-    # When local files are supplied, only those files are imported.
-    # Without local files, configured online feeds are collected.
+    # Regular feeds are collected unless local files were supplied.
+    # Historical sources are handled separately below.
     if not args.file:
         for feed in feeds:
+            if not isinstance(feed, dict):
+                continue
+
             outlet = feed.get("name", "Unknown outlet")
             tier = feed.get("tier", "National outlet")
 
@@ -839,10 +1012,14 @@ def main():
                 try:
                     xml = fetch(feed_url)
 
+                    is_history = (
+                        feed_url != feed.get("url")
+                    )
+
                     print(
                         "feed ok:",
                         outlet,
-                        "(history)" if feed_url != feed.get("url") else ""
+                        "(history)" if is_history else ""
                     )
 
                     sources.append((
@@ -861,6 +1038,88 @@ def main():
                         str(error),
                         file=sys.stderr
                     )
+
+    # -------------------------------------------------------------
+    # HISTORICAL SOURCES FROM history-seed.json
+    # -------------------------------------------------------------
+
+    if args.history:
+        for source in history_sources:
+            outlet = source.get("name", "Unknown outlet")
+            tier = source.get("tier", "National outlet")
+
+            # A source may provide a URL, a local file, or both.
+            source_url = str(
+                source.get("url", "")
+            ).strip()
+
+            source_file = str(
+                source.get("file", "")
+            ).strip()
+
+            if source_url:
+                try:
+                    xml = fetch(source_url)
+
+                    sources.append((
+                        outlet,
+                        tier,
+                        xml
+                    ))
+
+                    print(
+                        "history source ok:",
+                        outlet,
+                        "(URL)"
+                    )
+
+                    time.sleep(2)
+
+                except Exception as error:
+                    print(
+                        "history source failed:",
+                        outlet,
+                        source_url,
+                        str(error),
+                        file=sys.stderr
+                    )
+
+            if source_file:
+                try:
+                    path = resolve_path(source_file)
+
+                    if not path.is_file():
+                        raise FileNotFoundError(
+                            f"File not found: {path}"
+                        )
+
+                    sources.append((
+                        outlet,
+                        tier,
+                        path.read_bytes()
+                    ))
+
+                    print(
+                        "history source ok:",
+                        outlet,
+                        "(file)"
+                    )
+
+                except Exception as error:
+                    print(
+                        "history file failed:",
+                        outlet,
+                        source_file,
+                        str(error),
+                        file=sys.stderr
+                    )
+
+            if not source_url and not source_file:
+                print(
+                    "history source skipped:",
+                    outlet,
+                    "no URL or file configured"
+                )
 
     # -------------------------------------------------------------
     # PROCESS ARTICLES
@@ -899,11 +1158,18 @@ def main():
                 file=sys.stderr
             )
 
+        except Exception as error:
+            print(
+                "source processing failed:",
+                outlet,
+                str(error),
+                file=sys.stderr
+            )
+
     # -------------------------------------------------------------
     # FINALIZE EVENTS
     # -------------------------------------------------------------
 
-    # Remove duplicate event IDs if the same article was already present.
     unique_events = {}
 
     for event in events:
@@ -950,7 +1216,6 @@ def main():
     scanned_list = sorted(scanned)
 
     if len(scanned_list) > MAX_STORED_URLS:
-        # Keep a bounded, deterministic URL history.
         scanned_list = scanned_list[-MAX_STORED_URLS:]
 
     # -------------------------------------------------------------
@@ -966,7 +1231,11 @@ def main():
         "coverage": coverage,
         "scanned": scanned_list,
         "filter_version": FILTER_VERSION,
-        "history_start": HISTORY_START.isoformat()
+        "history_start": HISTORY_START.isoformat(),
+        "history_end": (
+            HISTORY_END.isoformat()
+            if HISTORY_END else None
+        )
     }
 
     save_json(output_path, output)
@@ -975,6 +1244,12 @@ def main():
     print()
     print("Collection complete.")
     print("Historical start:", HISTORY_START.isoformat())
+    print(
+        "Historical end:",
+        HISTORY_END.isoformat() if HISTORY_END else "Present"
+    )
+    print("Historical mode:", args.history)
+    print("Sources processed:", len(sources))
     print("Live events:", len(events))
     print("For manual review:", len(review))
     print("New URLs scanned:", len(new_urls))
