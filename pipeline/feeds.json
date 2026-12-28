@@ -1,3 +1,27 @@
 [
-  {"name": "Manila Bulletin", "tier": "National outlet", "url": "https://mb.com.ph/rss/articles"}
+  {
+    "name": "Manila Bulletin",
+    "tier": "National outlet",
+    "url": "https://mb.com.ph/rss/articles"
+  },
+  {
+    "name": "GMA News",
+    "tier": "National outlet",
+    "url": "https://data.gmanetwork.com/gno/rss/news/feed.xml"
+  },
+  {
+    "name": "Philippine Daily Inquirer",
+    "tier": "National outlet",
+    "url": "https://newsinfo.inquirer.net/feed"
+  },
+  {
+    "name": "The Philippine STAR",
+    "tier": "National outlet",
+    "url": "https://www.philstar.com/rss/headlines"
+  },
+  {
+    "name": "Rappler",
+    "tier": "National outlet",
+    "url": "https://www.rappler.com/feed/?rss"
+  }
 ]
