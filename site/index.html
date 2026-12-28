@@ -1,17 +1,17 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Corruption watch map</title>
-<meta name="claude:search" content="Prototype dashboard that maps corruption-related news reports across the Philippines. Click from region to province to city, filter by type, stage, period and outlet, and read the reports behind each area. Currently runs on generated sample data. Similar to a civic data map or news monitoring dashboard.">
+<meta name="claude:search" content="Prototype dashboard that maps corruption-related news reports across the Philippines. Click from region to province to city, filter by type, stage, period and outlet, and read the reports behind each area.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: filter bar on top, map left, area summary and report list right. Blue ramp = how many reports. */
 :root{
-  --bg:#f3f5f8;--panel:#ffffff;--ink:#14181f;--ink2:#566070;--line:#dce1e8;--accent:#1757ac;--accent-soft:#e4eefb;
+  --bg:#f3f5f8;--panel:#fff;--ink:#14181f;--ink2:#566070;--line:#dce1e8;--accent:#1757ac;--accent-soft:#e4eefb;
   --q0:#e9edf2;--q1:#cce3fd;--q2:#84b9f3;--q3:#338ced;--q4:#1b64be;--q5:#0e3d7e;
   --warn-bg:#fff4d6;--warn-ink:#6b4a00;--warn-line:#f0cf7a;
   --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
@@ -45,12 +45,17 @@ button,select{font:inherit;color:inherit}
 .banner{display:flex;gap:10px;align-items:flex-start;background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:8px;padding:9px 12px;font-size:13px}
 .banner b{font-family:var(--mono);font-size:11px;letter-spacing:.06em;border:1px solid currentColor;border-radius:4px;padding:1px 6px;white-space:nowrap;margin-top:1px}
 </style>
+
 <div class="wrap">
-  <header class="top">
-    <h1>Corruption watch map</h1>
-    <p class="sub">Philippines · region to city · news-based · prototype</p>
-  </header>
-  <div class="banner" id="banner" role="note"><b>SAMPLE DATA</b><span>Every report on this page is a generated placeholder, not a real news item. The map, filters and drill-down are real and will run on live articles once feeds are connected. Areas with no reports are not shown as clean: they may simply have little coverage.</span></div>
+<header class="top">
+<h1>Corruption watch map</h1>
+<p class="sub">Philippines · region to city · news-based · prototype</p>
+</header>
+
+<div class="banner" id="banner" role="note">
+<b>SAMPLE DATA</b>
+<span>Every report on this page is a generated placeholder, not a real news item. The map, filters and drill-down are real and will run on live articles once feeds are connected. Areas with no reports are not shown as clean: they may simply have little coverage.</span>
+</div>
 
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -59,16 +64,23 @@ button,select{font:inherit;color:inherit}
 .filters .reset{margin-left:auto;background:none;border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer}
 .filters .reset:hover{background:var(--accent-soft)}
 </style>
-  <section class="filters" aria-label="Filters">
-    <label>Period<select id="f-period">
-      <option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="180">Last 180 days</option><option value="all">All sample data</option></select></label>
-    <label>Type<select id="f-cat"></select></label>
-    <label>Stage<select id="f-stage"></select></label>
-    <label>Outlet level<select id="f-tier"></select></label>
-    <label>Map shows<select id="f-metric">
-      <option value="count">Number of reports</option><option value="share">Reports per 100 articles scanned</option></select></label>
-    <button class="reset" id="f-reset" type="button">Reset filters</button>
-  </section>
+
+<section class="filters" aria-label="Filters">
+<label>Period<select id="f-period">
+<option value="30">Last 30 days</option>
+<option value="90">Last 90 days</option>
+<option value="180">Last 180 days</option>
+<option value="all">All sample data</option>
+</select></label>
+<label>Type<select id="f-cat"></select></label>
+<label>Stage<select id="f-stage"></select></label>
+<label>Outlet level<select id="f-tier"></select></label>
+<label>Map shows<select id="f-metric">
+<option value="count">Number of reports</option>
+<option value="share">Reports per 100 articles scanned</option>
+</select></label>
+<button class="reset" id="f-reset" type="button">Reset filters</button>
+</section>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -92,13 +104,17 @@ button,select{font:inherit;color:inherit}
 .legend .sw i{width:16px;height:10px;border-radius:2px;display:inline-block}
 .hint{font-size:12px;color:var(--ink2)}
 </style>
-  <main class="main">
-    <section class="card mapcard" aria-label="Map">
-      <nav class="crumbs" id="crumbs" aria-label="Map level"></nav>
-      <div class="mapbox"><svg id="map" viewBox="0 0 600 700" role="img" aria-label="Map of reports by area"></svg><div class="tip" id="tip"></div></div>
-      <div class="legend" id="legend"></div>
-      <p class="hint" id="hint"></p>
-    </section>
+
+<main class="main">
+<section class="card mapcard" aria-label="Map">
+<nav class="crumbs" id="crumbs" aria-label="Map level"></nav>
+<div class="mapbox">
+<svg id="map" viewBox="0 0 600 700" role="img" aria-label="Map of reports by area"></svg>
+<div class="tip" id="tip"></div>
+</div>
+<div class="legend" id="legend"></div>
+<p class="hint" id="hint"></p>
+</section>
 
 <style>
 .side{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -121,19 +137,22 @@ button,select{font:inherit;color:inherit}
 .rrow .k{color:var(--ink2);font-size:12px}
 .rrow .v{font-size:13px}
 </style>
-    <div class="side">
-      <section class="card sum" aria-live="polite">
-        <div><h2 id="s-title"></h2><p class="where" id="s-where"></p></div>
-        <div class="tiles" id="tiles"></div>
-        <div class="bars" id="bars"></div>
-        <div class="rank" id="rank"></div>
-      </section>
+
+<div class="side">
+<section class="card sum" aria-live="polite">
+<div><h2 id="s-title"></h2><p class="where" id="s-where"></p></div>
+<div class="tiles" id="tiles"></div>
+<div class="bars" id="bars"></div>
+<div class="rank" id="rank"></div>
+</section>
 
 <style>
 .list{padding:14px}
 .item{padding:10px 0;border-top:1px solid var(--line);display:grid;gap:4px}
 .item:first-of-type{border-top:0}
-.item .t{font-weight:500}.item .t a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:3px}.item .t a:hover{color:var(--accent)}
+.item .t{font-weight:500}
+.item .t a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:3px}
+.item .t a:hover{color:var(--accent)}
 .item .m{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;color:var(--ink2)}
 .chip{border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:12px;color:var(--ink);white-space:nowrap}
 .chip.st{background:var(--accent-soft);border-color:transparent}
@@ -142,23 +161,31 @@ button,select{font:inherit;color:inherit}
 .empty{color:var(--ink2);padding:12px 0}
 .note{font-size:12px;color:var(--ink2);margin-top:8px}
 </style>
-      <section class="card list">
-        <h3 id="l-title">Reports in this area</h3>
-        <div class="scroll" id="list" tabindex="0" aria-label="Report list"></div>
-        <p class="note">Live entries will show the outlet, the original headline and a link to the article. Stage shows how far a case has gone: a report of an allegation is not a finding.</p>
-      </section>
-    </div>
-  </main>
+
+<section class="card list">
+<h3 id="l-title">Reports in this area</h3>
+<div class="scroll" id="list" tabindex="0" aria-label="Report list"></div>
+<p class="note">Live entries will show the outlet, the original headline and a link to the article. Stage shows how far a case has gone: a report of an allegation is not a finding.</p>
+</section>
+</div>
+</main>
 
 <style>
 footer{font-size:12px;color:var(--ink2);padding:4px 2px 12px}
 </style>
-  <footer>Boundaries: NAMRIA and PSA via OCHA COD-AB (CC BY-IGO), matched to PSGC 3Q 2026 and simplified for the web by faeldon/philippines-json-maps (MIT). Simplified shapes are for orientation only. As of 18 Dec 2026 (sample).</footer>
+
+<footer>Boundaries: NAMRIA and PSA via OCHA COD-AB (CC BY-IGO), matched to PSGC 3Q 2026 and simplified for the web by faeldon/philippines-json-maps (MIT). Simplified shapes are for orientation only. As of 18 Dec 2026 (sample).</footer>
 </div>
 
+<!-- External libraries: load these BEFORE the application script. -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson-client/3.1.0/topojson-client.min.js"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+
 <script>
+// Diagnostic check: these should both be true.
+console.log("D3 loaded:", typeof d3 !== "undefined");
+console.log("TopoJSON loaded:", typeof topojson !== "undefined");
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STAGE_ICON={'Allegation':'◔','Complaint filed':'◑','Charged in court':'◕','Resolved':'●'};
@@ -168,29 +195,50 @@ let S={...DEF},M,G,COV={},hov=null,drawn=[];
 function start(saved){
   S={...DEF,...(saved&&saved.S||{})};
   const live=fetch('data/live-events.json').then(r=>r.ok?r.json():null).catch(()=>null);
-  Promise.all([fetch('data/geo.json').then(r=>r.json()),fetch('data/sample-events.json').then(r=>r.json()),live]).then(([g,m,lv])=>{
+  Promise.all([
+    fetch('data/geo.json').then(r=>r.json()),
+    fetch('data/sample-events.json').then(r=>r.json()),
+    live
+  ]).then(([g,m,lv])=>{
     G=g;M=m;M.sample=true;
-    if(lv&&lv.events&&lv.events.length){M.events=lv.events;M.coverage=lv.coverage||{};M.asof=lv.asof||M.asof;M.sample=false;}
+    if(lv&&lv.events&&lv.events.length){
+      M.events=lv.events;M.coverage=lv.coverage||{};M.asof=lv.asof||M.asof;M.sample=false;
+    }
     $('banner').hidden=!M.sample;
     for(const [k,v] of Object.entries(M.coverage)){
       const c=M.cities[k],p=M.provs[k];
       if(c){COV[k]=(COV[k]||0)+v;COV[c.p]=(COV[c.p]||0)+v;COV[c.r]=(COV[c.r]||0)+v;}
       else if(p){COV[k]=(COV[k]||0)+v;COV[p.r]=(COV[p.r]||0)+v;}
     }
-    fill('f-cat','All types',M.cats);fill('f-stage','All stages',M.stages);fill('f-tier','All outlet levels',M.tiers);
-    syncControls();render();
-    for(const id of ['period','cat','stage','tier','metric'])$('f-'+id).addEventListener('change',e=>{S[id]=e.target.value;render();});
-    $('f-reset').addEventListener('click',()=>{S={...DEF,reg:S.reg,prov:S.prov,city:S.city};syncControls();render();});
+    fill('f-cat','All types',M.cats);
+    fill('f-stage','All stages',M.stages);
+    fill('f-tier','All outlet levels',M.tiers);
+    syncControls();
+    render();
+    for(const id of ['period','cat','stage','tier','metric']){
+      $('f-'+id).addEventListener('change',e=>{S[id]=e.target.value;render();});
+    }
+    $('f-reset').addEventListener('click',()=>{
+      S={...DEF,reg:S.reg,prov:S.prov,city:S.city};
+      syncControls();render();
+    });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
     new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     addEventListener('claude:export',e=>e.detail.setRows('#list',scopeEvents().map(x=>({Date:x.d,Report:x.t,Place:placeName(x),Type:x.cat,Stage:x.st,'Outlet level':x.tier}))));
+  }).catch(error=>{
+    console.error("Map initialization failed:",error);
+    $('hint').textContent="The map could not load. Check the browser console for the loading error.";
   });
 }
-function fill(id,all,arr){$(id).innerHTML=`<option value="all">${all}</option>`+arr.map(a=>`<option>${esc(a)}</option>`).join('');}
-function syncControls(){for(const id of ['period','cat','stage','tier','metric'])$('f-'+id).value=S[id];}
-
+function fill(id,all,arr){
+  $(id).innerHTML=`<option value="all">${all}</option>`+arr.map(a=>`<option>${esc(a)}</option>`).join('');
+}
+function syncControls(){
+  for(const id of ['period','cat','stage','tier','metric'])$('f-'+id).value=S[id];
+}
 function filtered(){
-  const d=new Date(M.asof+'T00:00:00Z');if(S.period!=='all')d.setUTCDate(d.getUTCDate()-(+S.period));
+  const d=new Date(M.asof+'T00:00:00Z');
+  if(S.period!=='all')d.setUTCDate(d.getUTCDate()-(+S.period));
   const cut=S.period==='all'?'0000':d.toISOString().slice(0,10);
   return M.events.filter(e=>e.d>=cut&&(S.cat==='all'||e.cat===S.cat)&&(S.stage==='all'||e.st===S.stage)&&(S.tier==='all'||e.tier===S.tier));
 }
@@ -200,23 +248,37 @@ function scopeEvents(ev=filtered()){
   if(S.reg)return ev.filter(e=>e.r===S.reg);
   return ev;
 }
-function placeName(e){return e.c?`${M.cities[e.c].n}, ${M.provs[e.p].n}`:`${M.provs[e.p].n} (province)`;}
+function placeName(e){
+  return e.c?`${M.cities[e.c].n}, ${M.provs[e.p].n}`:`${M.provs[e.p].n} (province)`;
+}
 const level=()=>S.prov?2:S.reg?1:0;
 
 function features(){
   const L=level();
-  if(L===0){const o=G.country.objects.PH_Adm1_Regions;return topojson.feature(G.country,o).features.map(f=>({f,key:String(f.properties.adm1_psgc),name:f.properties.adm1_en}));}
-  const t=L===1?G.regions[S.reg]:G.provs[S.prov];const o=Object.values(t.objects)[0];
+  if(L===0){
+    const o=G.country.objects.PH_Adm1_Regions;
+    return topojson.feature(G.country,o).features.map(f=>({f,key:String(f.properties.adm1_psgc),name:f.properties.adm1_en}));
+  }
+  const t=L===1?G.regions[S.reg]:G.provs[S.prov];
+  const o=Object.values(t.objects)[0];
   return topojson.feature(t,o).features.map(f=>L===1?{f,key:String(f.properties.adm2_psgc),name:f.properties.adm2_en}:{f,key:String(f.properties.adm3_psgc),name:f.properties.adm3_en});
 }
-function val(count,key){return S.metric==='share'?(COV[key]?count/COV[key]*100:0):count;}
+function val(count,key){
+  return S.metric==='share'?(COV[key]?count/COV[key]*100:0):count;
+}
 const fmt=v=>S.metric==='share'?v.toFixed(1):String(Math.round(v));
 
 function render(){
   const L=level(),ev=filtered(),ckey=L===0?'r':L===1?'p':'c';
-  const counts={};for(const e of ev){if(L===1&&e.r!==S.reg)continue;if(L===2&&e.p!==S.prov)continue;if(!e[ckey])continue;counts[e[ckey]]=(counts[e[ckey]]||0)+1;}
+  const counts={};
+  for(const e of ev){
+    if(L===1&&e.r!==S.reg)continue;
+    if(L===2&&e.p!==S.prov)continue;
+    if(!e[ckey])continue;
+    counts[e[ckey]]=(counts[e[ckey]]||0)+1;
+  }
   const fs=features();drawn=fs;
-  const vals=fs.map(d=>val(counts[d.key]||0,d.key));d3.select('#map');
+  const vals=fs.map(d=>val(counts[d.key]||0,d.key));
   const pos=vals.filter(v=>v>0).sort(d3.ascending);
   const th=pos.length?[.2,.4,.6,.8].map(p=>d3.quantile(pos,p)):[1,2,3,4];
   const cs=getComputedStyle(document.documentElement);
@@ -225,18 +287,23 @@ function render(){
   const path=d3.geoPath(proj);
   const svg=d3.select('#map');
   svg.selectAll('path').data(fs,d=>d.key).join('path')
-    .attr('d',d=>path(d.f)).attr('fill',(d,i)=>col(vals[i]))
-    .attr('class',d=>d.key===S.city?'sel':null).attr('tabindex',0).attr('role','button')
+    .attr('d',d=>path(d.f))
+    .attr('fill',(d,i)=>col(vals[i]))
+    .attr('class',d=>d.key===S.city?'sel':null)
+    .attr('tabindex',0).attr('role','button')
     .attr('aria-label',(d,i)=>`${d.name}: ${fmt(vals[i])} ${S.metric==='share'?'per 100 articles':'reports'}`)
-    .on('mousemove',(ev2,d)=>tip(ev2,d,counts)).on('mouseleave',()=>{$('tip').style.opacity=0;setHov(null);})
+    .on('mousemove',(ev2,d)=>tip(ev2,d,counts))
+    .on('mouseleave',()=>{$('tip').style.opacity=0;setHov(null);})
     .on('mouseenter',(ev2,d)=>setHov(d.key))
-    .on('click',(ev2,d)=>pick(d.key)).on('keydown',(ev2,d)=>{if(ev2.key==='Enter'||ev2.key===' '){ev2.preventDefault();pick(d.key);}});
+    .on('click',(ev2,d)=>pick(d.key))
+    .on('keydown',(ev2,d)=>{if(ev2.key==='Enter'||ev2.key===' '){ev2.preventDefault();pick(d.key);}});
   legend(th,pos,col);crumbs();summary(ev,counts,fs,vals);list();
   $('hint').textContent=L===0?'Click a region to see its provinces.':L===1?'Click a province to see its cities and municipalities.':'Click a city or municipality to see only its reports.';
   window.claude?.hot?.snapshot?.(()=>({S}));
 }
 function legend(th,pos,col){
-  const mx=pos.length?pos[pos.length-1]:0,mn=pos.length?pos[0]:0;const e=[mn,...th,mx];
+  const mx=pos.length?pos[pos.length-1]:0,mn=pos.length?pos[0]:0;
+  const e=[mn,...th,mx];
   const lab=i=>i===0?`${fmt(e[0])}–${fmt(e[1])}`:i===4?`>${fmt(e[4])}`:`>${fmt(e[i])}–${fmt(e[i+1])}`;
   const cs=getComputedStyle(document.documentElement);
   $('legend').innerHTML=`<span class="sw"><i style="background:${cs.getPropertyValue('--q0')}"></i>None</span>`+[0,1,2,3,4].map(i=>`<span class="sw"><i style="background:${cs.getPropertyValue('--q'+(i+1))}"></i><span class="num">${pos.length?lab(i):'–'}</span></span>`).join('')+`<span>${S.metric==='share'?'reports per 100 articles scanned':'reports'}</span>`;
@@ -244,15 +311,28 @@ function legend(th,pos,col){
 function tip(e,d,counts){
   const c=counts[d.key]||0,t=$('tip'),b=$('map').getBoundingClientRect();
   t.innerHTML=`<b>${esc(d.name)}</b>${c} report${c===1?'':'s'}${S.metric==='share'?` · ${fmt(val(c,d.key))} per 100 articles`:''}`;
-  t.style.left=Math.min(e.clientX-b.left+12,b.width-170)+'px';t.style.top=(e.clientY-b.top+12)+'px';t.style.opacity=1;
+  t.style.left=Math.min(e.clientX-b.left+12,b.width-170)+'px';
+  t.style.top=(e.clientY-b.top+12)+'px';
+  t.style.opacity=1;
 }
-function setHov(k){hov=k;document.querySelectorAll('.rrow').forEach(r=>r.classList.toggle('hov',r.dataset.k===k));d3.selectAll('#map path').classed('hov',d=>d.key===k);}
+function setHov(k){
+  hov=k;
+  document.querySelectorAll('.rrow').forEach(r=>r.classList.toggle('hov',r.dataset.k===k));
+  d3.selectAll('#map path').classed('hov',d=>d.key===k);
+}
 function pick(k){
   const L=level();
-  if(L===0){S.reg=k;}else if(L===1){S.prov=k;}else{S.city=S.city===k?null:k;}
+  if(L===0)S.reg=k;
+  else if(L===1)S.prov=k;
+  else S.city=S.city===k?null:k;
   $('tip').style.opacity=0;render();
 }
-function up(to){if(to<=1){S.prov=null;S.city=null;}if(to<=0){S.reg=null;}if(to===2){S.city=null;}render();}
+function up(to){
+  if(to<=1){S.prov=null;S.city=null;}
+  if(to<=0)S.reg=null;
+  if(to===2)S.city=null;
+  render();
+}
 function crumbs(){
   const parts=[['Philippines',()=>up(0)]];
   if(S.reg)parts.push([M.regions[S.reg],()=>up(1)]);
@@ -261,13 +341,18 @@ function crumbs(){
   const el=$('crumbs');el.innerHTML='';
   parts.forEach(([n,fn],i)=>{
     if(i)el.insertAdjacentHTML('beforeend','<i>›</i>');
-    if(fn&&i<parts.length-1){const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=fn;el.appendChild(b);}
-    else el.insertAdjacentHTML('beforeend',`<span class="cur">${esc(n)}</span>`);
+    if(fn&&i<parts.length-1){
+      const b=document.createElement('button');
+      b.type='button';b.textContent=n;b.onclick=fn;el.appendChild(b);
+    }else el.insertAdjacentHTML('beforeend',`<span class="cur">${esc(n)}</span>`);
   });
 }
-function areaName(){return S.city?M.cities[S.city].n:S.prov?M.provs[S.prov].n:S.reg?M.regions[S.reg]:'Philippines';}
+function areaName(){
+  return S.city?M.cities[S.city].n:S.prov?M.provs[S.prov].n:S.reg?M.regions[S.reg]:'Philippines';
+}
 function summary(ev,counts,fs,vals){
-  const se=scopeEvents(ev),cov=S.city?COV[S.city]:S.prov?COV[S.prov]:S.reg?COV[S.reg]:Object.values(M.coverage).reduce((a,b)=>a+b,0);
+  const se=scopeEvents(ev);
+  const cov=S.city?COV[S.city]:S.prov?COV[S.prov]:S.reg?COV[S.reg]:Object.values(M.coverage).reduce((a,b)=>a+b,0);
   $('s-title').textContent=areaName();
   $('s-where').textContent=S.city?`${M.provs[M.cities[S.city].p].n} · ${M.regions[S.reg]}`:S.prov?M.regions[S.reg]:S.reg?'Region':'All regions';
   const charged=se.filter(e=>e.st==='Charged in court'||e.st==='Resolved').length;
@@ -277,7 +362,11 @@ function summary(ev,counts,fs,vals){
   const rows=fs.map((d,i)=>({k:d.key,n:d.name,c:counts[d.key]||0,v:vals[i]})).filter(r=>r.c>0).sort((a,b)=>b.v-a.v||a.n.localeCompare(b.n));
   const what=level()===0?'Regions':level()===1?'Provinces':'Cities and municipalities';
   $('rank').innerHTML=`<h3>${what} ranked</h3>`+(rows.length?rows.map((r,i)=>`<button type="button" class="rrow" data-k="${r.k}"><span class="k num">${i+1}</span><span>${esc(r.n)}</span><span class="v num">${fmt(r.v)}${S.metric==='share'?'':''}</span></button>`).join(''):'<p class="empty">No reports match these filters.</p>');
-  $('rank').querySelectorAll('.rrow').forEach(b=>{b.onclick=()=>pick(b.dataset.k);b.onmouseenter=()=>setHov(b.dataset.k);b.onmouseleave=()=>setHov(null);});
+  $('rank').querySelectorAll('.rrow').forEach(b=>{
+    b.onclick=()=>pick(b.dataset.k);
+    b.onmouseenter=()=>setHov(b.dataset.k);
+    b.onmouseleave=()=>setHov(null);
+  });
 }
 function list(){
   const se=scopeEvents().slice(0,40);
