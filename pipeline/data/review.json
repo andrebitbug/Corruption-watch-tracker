@@ -106,5 +106,59 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Thailand's SC suspends 25 senators over alleged 2024 vote-rigging",
+    "url": "https://globalnation.inquirer.net/354122/thailands-sc-suspends-25-senators-over-alleged-2024-vote-rigging",
+    "urls": [
+      "https://globalnation.inquirer.net/354122/thailands-sc-suspends-25-senators-over-alleged-2024-vote-rigging"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Budget bill cuts P3B set for free tuition arrears",
+    "url": "https://newsinfo.inquirer.net/2364877/budget-bill-cuts-p3b-set-for-free-tuition-arrears",
+    "urls": [
+      "https://newsinfo.inquirer.net/2364877/budget-bill-cuts-p3b-set-for-free-tuition-arrears"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Watchdog seeks infra items veto, tight aid rules",
+    "url": "https://newsinfo.inquirer.net/2364880/watchdog-seeks-infra-items-veto-tight-aid-rules",
+    "urls": [
+      "https://newsinfo.inquirer.net/2364880/watchdog-seeks-infra-items-veto-tight-aid-rules"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
