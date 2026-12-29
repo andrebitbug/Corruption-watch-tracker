@@ -160,5 +160,149 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "1300000000",
+    "p": "1307500000",
+    "c": "1380100000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Police eye personal dispute in Caloocan Molotov attack",
+    "url": "https://mb.com.ph/article/10950208/philippines/metro-manila/police-eye-personal-dispute-in-caloocan-molotov-attack",
+    "urls": [
+      "https://mb.com.ph/article/10950208/philippines/metro-manila/police-eye-personal-dispute-in-caloocan-molotov-attack"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Subsidized power heads to Cagbalete Island as ERC backs Meralco",
+    "url": "https://mb.com.ph/article/10950172/business/trade-industry/subsidized-power-heads-to-cagbalete-island-as-erc-backs-meralco",
+    "urls": [
+      "https://mb.com.ph/article/10950172/business/trade-industry/subsidized-power-heads-to-cagbalete-island-as-erc-backs-meralco"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "600000000",
+    "p": "603000000",
+    "c": "603044000",
+    "cat": null,
+    "st": "Resolved",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Ex-BSP official: ₱7.2-trillion budget isn’t enough to calm Philippine markets in 2027",
+    "url": "https://mb.com.ph/article/10950163/business/the-economy/ex-bsp-official-72-trillion-budget-isnt-enough-to-calm-philippine-markets-in-2027",
+    "urls": [
+      "https://mb.com.ph/article/10950163/business/the-economy/ex-bsp-official-72-trillion-budget-isnt-enough-to-calm-philippine-markets-in-2027"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "600000000",
+    "p": "601900000",
+    "c": "601916000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "Basti Roque case: Upsilon says CIDG's recommended hazing raps do not mean guilt",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1014049/basti-roque-case-upsilon-says-cidg-s-recommended-hazing-raps-do-not-mean-guilt/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1014049/basti-roque-case-upsilon-says-cidg-s-recommended-hazing-raps-do-not-mean-guilt/story/"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "DOJ receives CIDG referral urging raps over Basti Roque death",
+    "url": "https://www.gmanetwork.com/news/topstories/metro/1014033/doj-receives-cidg-referral-vs-suspects-in-basti-roque-s-death/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/metro/1014033/doj-receives-cidg-referral-vs-suspects-in-basti-roque-s-death/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "ERC approves Meralco's Cagbalete microgrid",
+    "url": "https://business.inquirer.net/628390/erc-approves-meralcos-cagbalete-microgrid",
+    "urls": [
+      "https://business.inquirer.net/628390/erc-approves-meralcos-cagbalete-microgrid"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Complaint filed",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Upsilon welcomes CIDG complaint over Basti Roque’s death",
+    "url": "https://newsinfo.inquirer.net/2365211/upsilon-welcomes-cidg-complaint-over-basti-roques-death",
+    "urls": [
+      "https://newsinfo.inquirer.net/2365211/upsilon-welcomes-cidg-complaint-over-basti-roques-death"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "The Philippine STAR",
+    "t": "DPWH investigates officials over allegedly manipulated project photos",
+    "url": "https://www.philstar.com/headlines/2026/12/29/2579816/dpwh-investigates-officials-over-allegedly-manipulated-project-photos",
+    "urls": [
+      "https://www.philstar.com/headlines/2026/12/29/2579816/dpwh-investigates-officials-over-allegedly-manipulated-project-photos"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
