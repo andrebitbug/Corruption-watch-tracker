@@ -304,5 +304,95 @@
     "src": 1,
     "conf": "none",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Green trade, following Thompson's exit, closes chapter on Warriors era",
+    "url": "https://mb.com.ph/article/10950256/sports/basketball/green-trade-following-thompsons-exit-closes-chapter-on-warriors-era",
+    "urls": [
+      "https://mb.com.ph/article/10950256/sports/basketball/green-trade-following-thompsons-exit-closes-chapter-on-warriors-era"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Most suspicious fund transfers were under ₱2,000—AMLC",
+    "url": "https://mb.com.ph/article/10950264/business/banking-finance/most-suspicious-fund-transfers-were-under-2000amlc",
+    "urls": [
+      "https://mb.com.ph/article/10950264/business/banking-finance/most-suspicious-fund-transfers-were-under-2000amlc"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "corruption indicator found, but public-sector connection needs verification"
+  },
+  {
+    "d": "2026-12-29",
+    "r": "200000000",
+    "p": "203100000",
+    "c": "203104000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "DOE to rebid five Isabela coal blocks in mid-2027 ahead of SMC award",
+    "url": "https://mb.com.ph/article/10950234/business/trade-industry/doe-to-rebid-five-isabela-coal-blocks-in-mid-2027-ahead-of-smc-award",
+    "urls": [
+      "https://mb.com.ph/article/10950234/business/trade-industry/doe-to-rebid-five-isabela-coal-blocks-in-mid-2027-ahead-of-smc-award"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "600000000",
+    "p": "601900000",
+    "c": "601916000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "Upsilon lawyer questions CIDG probe into Basti Roque death",
+    "url": "https://www.gmanetwork.com/news/topstories/metro/1014089/upsilon-lawyer-questions-cidg-probe-into-basti-roque-death/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/metro/1014089/upsilon-lawyer-questions-cidg-probe-into-basti-roque-death/story/"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "700000000",
+    "p": "702200000",
+    "c": "730600000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Busay killing: Man stabs neighbor due to a misunderstanding over money",
+    "url": "https://cebudailynews.inquirer.net/798374/busay-killing-man-stabs-neighbor-due-to-a-misunderstanding-over-money",
+    "urls": [
+      "https://cebudailynews.inquirer.net/798374/busay-killing-man-stabs-neighbor-due-to-a-misunderstanding-over-money"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
