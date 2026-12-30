@@ -394,5 +394,167 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "40 people affected, 1 injured in Tondo fire",
+    "url": "https://mb.com.ph/article/10950310/philippines/metro-manila/40-people-affected-1-injured-in-tondo-fire",
+    "urls": [
+      "https://mb.com.ph/article/10950310/philippines/metro-manila/40-people-affected-1-injured-in-tondo-fire"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": "Graft or malversation",
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Channel you inner Rizal, De Lima tells Pinoys on Rizal Day",
+    "url": "https://mb.com.ph/article/10950308/philippines/national/channel-you-inner-rizal-de-lima-tells-pinoys-on-rizal-day",
+    "urls": [
+      "https://mb.com.ph/article/10950308/philippines/national/channel-you-inner-rizal-de-lima-tells-pinoys-on-rizal-day"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "no reliable Philippine location found"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "600000000",
+    "p": "603000000",
+    "c": "603044000",
+    "cat": null,
+    "st": "Resolved",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Palace responds to Sara Duterte's 'I am still the vice president' remark",
+    "url": "https://mb.com.ph/article/10950307/philippines/national/palace-responds-to-sara-dutertes-i-am-still-the-vice-president-remark",
+    "urls": [
+      "https://mb.com.ph/article/10950307/philippines/national/palace-responds-to-sara-dutertes-i-am-still-the-vice-president-remark"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "600000000",
+    "p": "601900000",
+    "c": "601916000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "PNP defends CIDG probe as Upsilon lawyer questions evidence in Basti Roque case",
+    "url": "https://mb.com.ph/article/10950304/philippines/national/pnp-defends-cidg-probe-as-upsilon-lawyer-questions-evidence-in-basti-roque-case",
+    "urls": [
+      "https://mb.com.ph/article/10950304/philippines/national/pnp-defends-cidg-probe-as-upsilon-lawyer-questions-evidence-in-basti-roque-case"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Japan extends ₱198.2-million grant to equip Bangsamoro hospitals",
+    "url": "https://mb.com.ph/article/10950292/business/banking-finance/japan-extends-1982-million-grant-to-equip-bangsamoro-hospitals",
+    "urls": [
+      "https://mb.com.ph/article/10950292/business/banking-finance/japan-extends-1982-million-grant-to-equip-bangsamoro-hospitals"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "DepEd opens bidding for 5,155 more classrooms after Megawide’s ₱27.8-billion PPP contract sweep",
+    "url": "https://mb.com.ph/article/10950279/business/the-economy/deped-opens-bidding-for-5155-more-classrooms-after-megawides-278-billion-ppp-contract-sweep",
+    "urls": [
+      "https://mb.com.ph/article/10950279/business/the-economy/deped-opens-bidding-for-5155-more-classrooms-after-megawides-278-billion-ppp-contract-sweep"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "600000000",
+    "p": "603000000",
+    "c": "603044000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "Palace sidesteps Sara Duterte's claim, cites Marcos' priorities",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1014147/palace-sidesteps-sara-duterte-s-claim-cites-marcos-priorities/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1014147/palace-sidesteps-sara-duterte-s-claim-cites-marcos-priorities/story/"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "CIDG chief hits Upsilon lawyer's 'irresponsible' remarks vs Basti Roque death probe",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1014133/cidg-chief-hits-upsilon-lawyer-s-irresponsible-remarks-vs-basti-roque-death-probe/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1014133/cidg-chief-hits-upsilon-lawyer-s-irresponsible-remarks-vs-basti-roque-death-probe/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "400000000",
+    "p": "405600000",
+    "c": "405622000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Cardinal accused of sexually assaulting women steps down as archbishop",
+    "url": "https://globalnation.inquirer.net/354232/cardinal-accused-of-sexually-assaulting-women-steps-down-as-archbishop",
+    "urls": [
+      "https://globalnation.inquirer.net/354232/cardinal-accused-of-sexually-assaulting-women-steps-down-as-archbishop"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
