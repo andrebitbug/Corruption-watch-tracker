@@ -592,5 +592,77 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Palace: Marcos conducting careful, comprehensive review of 2027 national budget",
+    "url": "https://mb.com.ph/article/10950366/philippines/national/palace-marcos-conducting-careful-comprehensive-review-of-2027-national-budget",
+    "urls": [
+      "https://mb.com.ph/article/10950366/philippines/national/palace-marcos-conducting-careful-comprehensive-review-of-2027-national-budget"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Good news! Gatchalian says PhilHealth will get P19.8-B budget boost in 2027",
+    "url": "https://mb.com.ph/article/10950365/philippines/national/good-news-gatchalian-says-philhealth-will-get-p198-b-budget-boost-in-2027",
+    "urls": [
+      "https://mb.com.ph/article/10950365/philippines/national/good-news-gatchalian-says-philhealth-will-get-p198-b-budget-boost-in-2027"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": "1700000000",
+    "p": "1705900000",
+    "c": "1705910000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "DENR detects red tide-associated toxin in Romblon 'pawikan'; widens probe",
+    "url": "https://mb.com.ph/article/10950351/philippines/national/denr-detects-red-tide-associated-toxin-in-romblon-pawikan-widens-probe",
+    "urls": [
+      "https://mb.com.ph/article/10950351/philippines/national/denr-detects-red-tide-associated-toxin-in-romblon-pawikan-widens-probe"
+    ],
+    "src": 1,
+    "conf": "medium",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Allegation",
+    "tier": "National outlet",
+    "outlet": "The Philippine STAR",
+    "t": "How did a Bilibid inmate get a phone to call Korean embassy? BuCor orders probe",
+    "url": "https://www.philstar.com/headlines/2026/12/31/2580021/how-did-bilibid-inmate-get-phone-call-korean-embassy-bucor-orders-probe",
+    "urls": [
+      "https://www.philstar.com/headlines/2026/12/31/2580021/how-did-bilibid-inmate-get-phone-call-korean-embassy-bucor-orders-probe"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
