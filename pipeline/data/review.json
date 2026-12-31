@@ -556,5 +556,41 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Filipinos may shoulder additional green energy charges until 2038, with credits seen from 2039—ERC",
+    "url": "https://mb.com.ph/article/10950343/business/trade-industry/filipinos-may-shoulder-additional-green-energy-charges-until-2038-with-credits-seen-from-2039erc",
+    "urls": [
+      "https://mb.com.ph/article/10950343/business/trade-industry/filipinos-may-shoulder-additional-green-energy-charges-until-2038-with-credits-seen-from-2039erc"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-30",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Tondo fire affects 12 families, injures 1",
+    "url": "https://mb.com.ph/article/10950310/philippines/metro-manila/tondo-fire-affects-12-families-injures-1",
+    "urls": [
+      "https://mb.com.ph/article/10950310/philippines/metro-manila/tondo-fire-affects-12-families-injures-1"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
