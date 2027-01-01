@@ -700,5 +700,149 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "600000000",
+    "p": "603000000",
+    "c": "603044000",
+    "cat": null,
+    "st": "Resolved",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "'Kahit singkong duling': Lacson denies Sara Duterte payoff claim",
+    "url": "https://mb.com.ph/article/10950432/philippines/national/kahit-singkong-duling-lacson-denies-sara-duterte-payoff-claim",
+    "urls": [
+      "https://mb.com.ph/article/10950432/philippines/national/kahit-singkong-duling-lacson-denies-sara-duterte-payoff-claim"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "1900000000",
+    "p": "1903600000",
+    "c": "1903606000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Ping's most provocative New Year’s wish is for greedy politicians to 'choke on pork'",
+    "url": "https://mb.com.ph/article/10950430/philippines/national/pings-most-provocative-new-years-wish-is-for-greedy-politicians-to-choke-on-pork",
+    "urls": [
+      "https://mb.com.ph/article/10950430/philippines/national/pings-most-provocative-new-years-wish-is-for-greedy-politicians-to-choke-on-pork"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "400000000",
+    "p": "401000000",
+    "c": "401005000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "3 hurt in Batangas brawl triggered by noisy muffler",
+    "url": "https://mb.com.ph/article/10950427/philippines/national/3-hurt-in-batangas-brawl-triggered-by-noisy-muffler",
+    "urls": [
+      "https://mb.com.ph/article/10950427/philippines/national/3-hurt-in-batangas-brawl-triggered-by-noisy-muffler"
+    ],
+    "src": 1,
+    "conf": "medium",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "400000000",
+    "p": "405600000",
+    "c": "405637000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Man missing since Christmas Day found dead, killed by brother-in-law, body tossed in dumpsite in Quezon",
+    "url": "https://mb.com.ph/article/10950425/philippines/national/man-missing-since-christmas-day-found-dead-killed-by-brother-in-law-body-tossed-in-dumpsite-in-quezon",
+    "urls": [
+      "https://mb.com.ph/article/10950425/philippines/national/man-missing-since-christmas-day-found-dead-killed-by-brother-in-law-body-tossed-in-dumpsite-in-quezon"
+    ],
+    "src": 1,
+    "conf": "medium",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "1300000000",
+    "p": "1307600000",
+    "c": "1381500000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Man dies, 8 hurt in Taguig fire",
+    "url": "https://mb.com.ph/article/10950426/philippines/metro-manila/span-stylecolor-rgb0-0-0-font-family-arial-sans-serif-font-size-146667px-font-weight-400-text-align-start-display-inline-importantman-dies-8-hurt-in-taguig-fire-span",
+    "urls": [
+      "https://mb.com.ph/article/10950426/philippines/metro-manila/span-stylecolor-rgb0-0-0-font-family-arial-sans-serif-font-size-146667px-font-weight-400-text-align-start-display-inline-importantman-dies-8-hurt-in-taguig-fire-span"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "1300000000",
+    "p": "1307600000",
+    "c": "1380800000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Elderly woman found dead beside creek on New Year's Day",
+    "url": "https://mb.com.ph/article/10950412/philippines/metro-manila/span-stylecolor-rgb0-0-0-font-family-arial-sans-serif-font-size-146667px-font-weight-400-text-align-start-display-inline-importantelderly-woman-found-dead-beside-creek-on-new-years-dayspan",
+    "urls": [
+      "https://mb.com.ph/article/10950412/philippines/metro-manila/span-stylecolor-rgb0-0-0-font-family-arial-sans-serif-font-size-146667px-font-weight-400-text-align-start-display-inline-importantelderly-woman-found-dead-beside-creek-on-new-years-dayspan"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": "Graft or malversation",
+    "st": "Resolved",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "Sandiganbayan affirms acquittal of ex-NLRC cashier in malversation, graft cases",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1014329/sandiganbayan-affirms-acquittal-of-ex-nlrc-cashier-in-malversation-graft-cases/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1014329/sandiganbayan-affirms-acquittal-of-ex-nlrc-cashier-in-malversation-graft-cases/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "no reliable Philippine location found"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "700000000",
+    "p": "702200000",
+    "c": "702214000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "New Year's Day drownings: 3 youths die in Ocaña, Carcar City",
+    "url": "https://cebudailynews.inquirer.net/799041/new-years-day-drownings-3-youths-die-in-ocana-carcar-city",
+    "urls": [
+      "https://cebudailynews.inquirer.net/799041/new-years-day-drownings-3-youths-die-in-ocana-carcar-city"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
