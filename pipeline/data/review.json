@@ -664,5 +664,41 @@
     "src": 1,
     "conf": "none",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-01",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Palace ensures uninterrupted gov’t services as PBBM reviews 2027 budget",
+    "url": "https://mb.com.ph/article/10950383/philippines/national/palace-ensures-uninterrupted-govt-services-as-pbbm-reviews-2027-budget",
+    "urls": [
+      "https://mb.com.ph/article/10950383/philippines/national/palace-ensures-uninterrupted-govt-services-as-pbbm-reviews-2027-budget"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2026-12-31",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Marcos conducting careful, comprehensive review of 2027 national budget--Palace",
+    "url": "https://mb.com.ph/article/10950366/philippines/national/marcos-conducting-careful-comprehensive-review-of-2027-national-budget-palace",
+    "urls": [
+      "https://mb.com.ph/article/10950366/philippines/national/marcos-conducting-careful-comprehensive-review-of-2027-national-budget-palace"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
