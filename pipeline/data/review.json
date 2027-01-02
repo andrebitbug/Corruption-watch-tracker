@@ -880,5 +880,113 @@
     "src": 1,
     "conf": "medium",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Gatchalian: 6.8M learners to benefit from expanded school feeding program in 2027",
+    "url": "https://mb.com.ph/article/10950512/philippines/national/gatchalian-68m-learners-to-benefit-from-expanded-school-feeding-program-in-2027",
+    "urls": [
+      "https://mb.com.ph/article/10950512/philippines/national/gatchalian-68m-learners-to-benefit-from-expanded-school-feeding-program-in-2027"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "1100000000",
+    "p": "1102400000",
+    "c": "1130700000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "'Hindi pinalampas': Cops nab 3 firecracker ban violators in Davao City",
+    "url": "https://mb.com.ph/article/10950510/philippines/national/hindi-pinalampas-cops-nab-3-firecracker-ban-violators-in-davao-city",
+    "urls": [
+      "https://mb.com.ph/article/10950510/philippines/national/hindi-pinalampas-cops-nab-3-firecracker-ban-violators-in-davao-city"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "1300000000",
+    "p": "1307500000",
+    "c": "1380900000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "‘Goodbye Philippines’ firecracker kills 11-year-old boy in Navotas",
+    "url": "https://mb.com.ph/article/10950504/philippines/metro-manila/goodbye-philippines-firecracker-kills-11-year-old-boy-in-navotas",
+    "urls": [
+      "https://mb.com.ph/article/10950504/philippines/metro-manila/goodbye-philippines-firecracker-kills-11-year-old-boy-in-navotas"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "100000000",
+    "p": "102800000",
+    "c": "102813000",
+    "cat": null,
+    "st": "Unspecified",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "Marcos to sign P7.2-trillion 2027 national budget on Jan. 4",
+    "url": "https://mb.com.ph/article/10950491/philippines/national/marcos-to-sign-p72-trillion-2027-national-budget-on-jan-4",
+    "urls": [
+      "https://mb.com.ph/article/10950491/philippines/national/marcos-to-sign-p72-trillion-2027-national-budget-on-jan-4"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": null,
+    "p": null,
+    "c": null,
+    "cat": "Graft or malversation",
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "GMA News",
+    "t": "NBI eyes plunder complaint vs. PHISGOC officials over 2019 SEA Games",
+    "url": "https://www.gmanetwork.com/news/topstories/nation/1014391/nbi-eyes-plunder-complaint-vs-phisgoc-officials-over-2019-sea-games/story/",
+    "urls": [
+      "https://www.gmanetwork.com/news/topstories/nation/1014391/nbi-eyes-plunder-complaint-vs-phisgoc-officials-over-2019-sea-games/story/"
+    ],
+    "src": 1,
+    "conf": "none",
+    "why": "no reliable Philippine location found"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "1300000000",
+    "p": "1303900000",
+    "c": "1380600000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "CICC, telcos move to block AI-powered cyberattacks on PH banks",
+    "url": "https://newsinfo.inquirer.net/2366480/cicc-telcos-move-to-block-ai-powered-cyberattacks-on-ph-banks",
+    "urls": [
+      "https://newsinfo.inquirer.net/2366480/cicc-telcos-move-to-block-ai-powered-cyberattacks-on-ph-banks"
+    ],
+    "src": 1,
+    "conf": "high",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
