@@ -844,5 +844,41 @@
     "src": 1,
     "conf": "high",
     "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "1100000000",
+    "p": "1108600000",
+    "c": "1108605000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Manila Bulletin",
+    "t": "PCG seizes 61 cartons of illicit tobacco abandoned on Davao Occidental shore",
+    "url": "https://mb.com.ph/article/10950454/philippines/national/pcg-seizes-61-cartons-of-illicit-tobacco-abandoned-on-davao-occidental-shore",
+    "urls": [
+      "https://mb.com.ph/article/10950454/philippines/national/pcg-seizes-61-cartons-of-illicit-tobacco-abandoned-on-davao-occidental-shore"
+    ],
+    "src": 1,
+    "conf": "medium",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
+  },
+  {
+    "d": "2027-01-02",
+    "r": "100000000",
+    "p": "102900000",
+    "c": "102919000",
+    "cat": null,
+    "st": "Under investigation",
+    "tier": "National outlet",
+    "outlet": "Philippine Daily Inquirer",
+    "t": "Driver dies after jeepney crashes into roadside barrier in Ilocos Norte",
+    "url": "https://newsinfo.inquirer.net/2366368/driver-dies-after-jeepney-crashes-into-roadside-barrier-in-ilocos-norte",
+    "urls": [
+      "https://newsinfo.inquirer.net/2366368/driver-dies-after-jeepney-crashes-into-roadside-barrier-in-ilocos-norte"
+    ],
+    "src": 1,
+    "conf": "medium",
+    "why": "possible governance, audit, procurement, or public-funds issue; relevance needs verification"
   }
 ]
